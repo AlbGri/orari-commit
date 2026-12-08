@@ -1,0 +1,10 @@
+# python
+__pycache__/
+
+# documenti privati
+/*.md
+!/README.md
+!/CHANGELOG.md
+CLAUDE.md
+_local/
+.claude/
