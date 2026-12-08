@@ -30,19 +30,11 @@
 
       <div class="comandi">
         <div class="segmenti" id="anni" role="group" hidden></div>
+        <p class="sintesi" id="sintesi"></p>
         <label class="interruttore"><input type="checkbox" id="feriali"> <span data-t="feriali"></span></label>
       </div>
 
       <p class="avviso errore" id="errore" hidden></p>
-
-      <section class="fila" aria-labelledby="titolo-numeri">
-        <h2 id="titolo-numeri"></h2>
-        <div class="riquadri">
-          <div class="riquadro"><span class="r-titolo" data-t="rCommit"></span><span class="r-num" id="n-commit">--</span></div>
-          <div class="riquadro"><span class="r-titolo" data-t="rGiorni"></span><span class="r-num" id="n-giorni">--</span></div>
-          <div class="riquadro"><span class="r-titolo" data-t="rProgetti"></span><span class="r-num" id="n-progetti">--</span></div>
-        </div>
-      </section>
 
       <section aria-labelledby="titolo-calendario">
         <h2 id="titolo-calendario" data-t="calendario"></h2>
@@ -50,7 +42,7 @@
         <div class="legenda" id="legenda-cal"></div>
       </section>
 
-      <section id="giorno" aria-live="polite">
+      <section id="giorno" aria-live="polite" hidden>
         <h3 id="giorno-titolo"></h3>
         <p class="tenue" id="giorno-nota"></p>
         <div class="scorre">
@@ -68,13 +60,13 @@
         <div class="legenda" id="legenda-ore"></div>
       </section>
 
-      <section class="come" aria-labelledby="come-leggere">
-        <h2 id="come-leggere" data-t="come"></h2>
+      <details class="piega come" id="come-leggere">
+        <summary data-t="come"></summary>
         <p data-t="p1"></p>
         <p data-t="p2"></p>
         <p data-t="p3"></p>
         <p data-t="p4"></p>
-      </section>
+      </details>
 
       <footer class="piede">
         <span data-t="piede"></span> <span class="solo-telefono" id="aggiornato-piede"></span>

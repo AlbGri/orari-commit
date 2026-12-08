@@ -24,9 +24,6 @@ const TESTI = {
   comeLink: tr('Come leggere i dati', 'How to read the data'),
   feriali: tr('Solo giorni feriali', 'Weekdays only'),
   anni: tr('Anno', 'Year'),
-  rCommit: tr('Commit', 'Commits'),
-  rGiorni: tr('Giorni con commit', 'Days with commits'),
-  rProgetti: tr('Progetti pubblici', 'Public projects'),
   calendario: tr('Calendario', 'Calendar'),
   legVuoto: tr('Nessun commit', 'No commits'),
   legGiorno: tr('Commit al giorno', 'Commits per day'),
@@ -43,7 +40,6 @@ const TESTI = {
   griglia: tr('Giorno e ora', 'Day and hour'),
   grigliaNota: tr('Commit per giorno della settimana e ora (Roma).', 'Commits by weekday and hour (Rome).'),
   legOra: tr('Commit nell\'ora', 'Commits in the hour'),
-  soloFeriali: tr('solo giorni feriali', 'weekdays only'),
   come: tr('Come leggere', 'How to read'),
   p1: tr('Ogni commit ha due ore. L\'ora dell\'autore la scrive il computer su cui nasce il commit, e decide la casella del calendario e della griglia. L\'ora del push la registra GitHub o Codeberg quando il commit arriva sul server, quindi non dipende dal mio computer. Nel dettaglio del giorno compare accanto all\'altra come riscontro. L\'ora dell\'autore si può cambiare a mano, quella del push no. Fra le due possono passare ore, per esempio con un commit fatto la sera e inviato la mattina dopo.',
     'Every commit has two times. The author time is written by the computer the commit is made on, and it places the commit in the calendar and in the grid. The push time is recorded by GitHub or Codeberg when the commit reaches the server, so it does not depend on my computer. The day detail shows it next to the other one as a cross-check. The author time can be changed by hand, the push time cannot. Hours can pass between the two, for example when a commit is made in the evening and pushed the next morning.'),
@@ -205,11 +201,13 @@ function anni() {
 
 function numeri() {
   const scelti = commit.filter(c => c.a.giorno.startsWith(anno + '-') && (!soloFeriali || feriale(c.a.giorno)));
-  const fmt = new Intl.NumberFormat(locale()).format;
-  $('#titolo-numeri').textContent = soloFeriali ? `${anno}, ${t('soloFeriali')}` : String(anno);
-  $('#n-commit').textContent = fmt(scelti.length);
-  $('#n-giorni').textContent = fmt(new Set(scelti.map(c => c.a.giorno)).size);
-  $('#n-progetti').textContent = fmt(new Set(scelti.filter(c => c.repo).map(c => c.repo)).size);
+  const n = scelti.length;
+  const g = new Set(scelti.map(c => c.a.giorno)).size;
+  const p = new Set(scelti.filter(c => c.repo).map(c => c.repo)).size;
+  const b = x => `<b>${new Intl.NumberFormat(locale()).format(x)}</b>`;
+  $('#sintesi').innerHTML = lingua === 'it'
+    ? `${anno}: ${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}, ${b(p)} ${p === 1 ? 'progetto pubblico' : 'progetti pubblici'}`
+    : `${anno}: ${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}, ${b(p)} public ${p === 1 ? 'project' : 'projects'}`;
 }
 
 const gradino = n => GRADINI.filter(s => n >= s).length;
@@ -243,7 +241,7 @@ function calendario() {
       + ` title="${etichetta}" aria-label="${etichetta}" aria-pressed="${k === scelto}" tabindex="${k === scelto ? 0 : -1}"></button>`);
   }
   const cal = $('#cal');
-  cal.style.gridTemplateColumns = `auto repeat(${settimane}, var(--cella))`;
+  cal.style.gridTemplateColumns = `2.6em repeat(${settimane}, minmax(var(--cella), 1fr))`;
   cal.innerHTML = parti.join('');
   if (!scelto) cal.querySelector('.giorno:not(.futuro)').tabIndex = 0;
 
@@ -253,21 +251,19 @@ function calendario() {
     + `<span><i class="campione l0 tratto"></i>${t('legTratto')}</span>`;
 }
 
-function mostraScelto() {
-  // sul telefono il calendario scorre di lato: si apre sul giorno scelto
+function scorriCalendario() {
+  // sul telefono il calendario scorre di lato: si apre sull'ultimo giorno con commit
   const scorre = $('#scorre');
-  const b = scelto && $(`.giorno[data-g="${scelto}"]`);
+  const k = ultimoGiornoConCommit(anno);
+  const b = k && $(`.giorno[data-g="${k}"]`);
   if (b && scorre.scrollWidth > scorre.clientWidth) scorre.scrollLeft = b.offsetLeft - scorre.clientWidth / 2;
 }
 
 function dettaglio() {
+  // il dettaglio compare solo dopo il clic su un giorno
+  $('#giorno').hidden = !scelto;
+  if (!scelto) return;
   const tabella = $('#giorno-tabella');
-  if (!scelto) {
-    $('#giorno-titolo').textContent = '';
-    $('#giorno-nota').textContent = t('legVuoto');
-    tabella.hidden = true;
-    return;
-  }
   const lista = (perGiorno.get(scelto) || []).slice().sort((x, y) => x.autore.localeCompare(y.autore));
   $('#giorno-titolo').textContent = [dataLunga(scelto), tipoTesto(scelto)].filter(Boolean).join(', ');
   $('#giorno-nota').textContent = lista.length ? nCommit(lista.length) : t('legVuoto');
@@ -335,14 +331,16 @@ $('#tema').onclick = () => {
 };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aspettoTema);
 $('#lingua').onclick = () => { lingua = lingua === 'it' ? 'en' : 'it'; salva(CHIAVE_LINGUA, lingua); tutto(); };
+// il rimando dell'introduzione apre "Come leggere", che parte chiuso
+$('.rimando').onclick = () => { $('#come-leggere').open = true; };
 $('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
   anno = Number(b.dataset.anno);
-  scelto = ultimoGiornoConCommit(anno);
+  scelto = null;
   tutto();
-  mostraScelto();
+  scorriCalendario();
 };
 
 function scegli(k, fuoco) {
@@ -387,9 +385,8 @@ Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true)]).
     if (!perGiorno.has(c.a.giorno)) perGiorno.set(c.a.giorno, []);
     perGiorno.get(c.a.giorno).push(c);
   });
-  scelto = ultimoGiornoConCommit(anno);
   tutto();
-  mostraScelto();
+  scorriCalendario();
 }).catch(err => {
   console.error(err);
   const box = $('#errore');
