@@ -7,8 +7,9 @@ const INIZIO = 2026;
 const CHIAVE_LINGUA = 'orari-commit/lang';
 const CHIAVE_TEMA = 'orari-commit/tema';
 const COLORE_BARRA = { chiaro: '#f4f6fa', scuro: '#232025' }; // stile:consentito, i meta theme-color non leggono le variabili
-// gradini del calendario, commit al giorno: fissi, cosi' gli anni si confrontano
-const GRADINI = [1, 3, 6, 10];
+// gradini del calendario, commit al giorno: fissi, cosi' gli anni si confrontano; raddoppiano,
+// perche' i giorni con pochi commit sono molti piu' di quelli con tanti
+const GRADINI = [1, 3, 8, 16];
 
 const leggi = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const salva = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* archivio del browser non disponibile */ } };
@@ -38,17 +39,20 @@ const TESTI = {
   libero: tr('giorno libero', 'day off'),
   liberoOre: tr('libero', 'time off'),
   griglia: tr('Giorno e ora', 'Day and hour'),
-  grigliaNota: tr('Commit per giorno della settimana e ora (Roma).', 'Commits by weekday and hour (Rome).'),
+  grigliaNota: tr('Commit sommati per giorno della settimana e ora (Roma), su tutte le settimane dei mesi scelti.',
+    'Commits added up by weekday and hour (Rome), over every week of the chosen months.'),
+  mesi: tr('Mesi', 'Months'),
+  tuttoAnno: tr('Tutto l\'anno', 'Whole year'),
   legOra: tr('Commit nell\'ora', 'Commits in the hour'),
   come: tr('Come leggere', 'How to read'),
-  p1: tr('Ogni commit ha due ore. L\'ora dell\'autore la scrive il computer su cui nasce il commit, e decide la casella del calendario e della griglia. L\'ora del push la registra GitHub o Codeberg quando il commit arriva sul server, quindi non dipende dal mio computer. Nel dettaglio del giorno compare accanto all\'altra come riscontro. L\'ora dell\'autore si può cambiare a mano, quella del push no. Fra le due possono passare ore, per esempio con un commit fatto la sera e inviato la mattina dopo.',
-    'Every commit has two times. The author time is written by the computer the commit is made on, and it places the commit in the calendar and in the grid. The push time is recorded by GitHub or Codeberg when the commit reaches the server, so it does not depend on my computer. The day detail shows it next to the other one as a cross-check. The author time can be changed by hand, the push time cannot. Hours can pass between the two, for example when a commit is made in the evening and pushed the next morning.'),
-  p2: tr('La pagina misura quando nasce un commit. Il tempo passato prima a leggere, pensare o provare non lascia traccia, e un commit può raccogliere il lavoro di più giorni. Per questo i numeri descrivono un\'abitudine e non hanno valore di prova.',
-    'The page measures when a commit is made. Time spent reading, thinking or testing beforehand leaves no trace, and one commit can gather several days of work. For this reason the numbers describe a habit and carry no weight as evidence.'),
-  p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, su tutti i rami, esclusi i fork. Dei repository privati la pagina mostra solo l\'ora, con la scritta "privato". Ogni commit pubblico ha il link alla sua pagina, dove chiunque può verificare l\'ora. Un commit raccolto resta qui anche se poi sparisce dal repository.',
-    'It covers all my repositories on GitHub and Codeberg, on every branch, forks excluded. For private repositories the page shows only the time, marked "private". Every public commit links to its own page, where anyone can check the time. A commit collected here stays even if it later disappears from the repository.'),
-  p4: tr('Le ore sono quelle di Roma. Nel calendario sono tratteggiati i festivi e i giorni liberi, interi o di poche ore. L\'interruttore "Solo giorni feriali" toglie dai numeri e dalla griglia i weekend, i festivi e i giorni liberi interi.',
-    'Times are Rome time. Public holidays and days off, full or partial, are hatched in the calendar. The "Weekdays only" switch removes weekends, holidays and whole days off from the numbers and the grid.'),
+  p1: tr('Ogni commit ha due ore. Quella dell\'autore la scrive il mio computer e decide la casella del calendario e della griglia. Quella del push la registra GitHub o Codeberg e non si può cambiare. Il dettaglio del giorno le mostra entrambe.',
+    'Every commit has two times. The author time is written by my computer and places the commit in the calendar and the grid. The push time is recorded by GitHub or Codeberg and cannot be changed. The day detail shows both.'),
+  p2: tr('Un commit può raccogliere il lavoro di più giorni, quindi i numeri descrivono un\'abitudine e non hanno valore di prova.',
+    'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
+  p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi. Dei privati compare solo l\'ora, i pubblici hanno il link al commit. Un commit raccolto resta qui anche se sparisce dal repository.',
+    'It covers all my repositories on GitHub and Codeberg, forks excluded. Private ones show only the time, public ones link to the commit. A collected commit stays here even if it disappears from the repository.'),
+  p4: tr('Ore di Roma. Festivi e giorni liberi sono tratteggiati. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. Holidays and days off are hatched. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
   errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
@@ -148,6 +152,7 @@ const oggi = roma(new Date()).giorno;
 let anno = Number(oggi.slice(0, 4));
 let soloFeriali = false;
 let scelto = null;
+let mesi = new Set(); // mesi scelti per la griglia, 0 = gennaio; vuoto = tutto l'anno
 
 function ultimoGiornoConCommit(a) {
   const giorni = [...perGiorno.keys()].filter(k => k.startsWith(a + '-')).sort();
@@ -278,15 +283,27 @@ function dettaglio() {
   }).join('');
 }
 
+function pulsantiMesi() {
+  const nome = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
+  const ultimo = anno < Number(oggi.slice(0, 4)) ? 11 : Number(oggi.slice(5, 7)) - 1;
+  const box = $('#mesi');
+  box.setAttribute('aria-label', t('mesi'));
+  box.innerHTML = `<button type="button" class="btn" data-mese="tutti" aria-pressed="${!mesi.size}">${t('tuttoAnno')}</button>`
+    + Array.from({ length: 12 }, (_, m) => `<button type="button" class="btn" data-mese="${m}" aria-pressed="${mesi.has(m)}"`
+      + `${m > ultimo ? ' disabled' : ''}>${nome.format(new Date(Date.UTC(anno, m, 1, 12)))}</button>`).join('');
+}
+
 function griglia() {
   const conta = Array.from({ length: 7 }, () => new Array(24).fill(0));
   commit.forEach(c => {
     if (!c.a.giorno.startsWith(anno + '-') || (soloFeriali && !feriale(c.a.giorno))) return;
+    if (mesi.size && !mesi.has(Number(c.a.giorno.slice(5, 7)) - 1)) return;
     conta[giornoSettimana(c.a.giorno)][c.a.ora]++;
   });
-  const massimo = Math.max(1, ...conta.flat());
-  // quattro gradini in parti uguali fino al massimo dell'anno
-  const confini = [1, 2, 3, 4].map(j => Math.ceil(massimo * j / 4));
+  // gradini dai quartili delle celle non vuote: ognuno prende circa un quarto delle celle
+  const piene = conta.flat().filter(Boolean).sort((a, b) => a - b);
+  const quantile = q => piene[Math.max(0, Math.ceil(q * piene.length) - 1)] || 1;
+  const confini = [0.25, 0.5, 0.75, 1].map(quantile);
   const livello = n => (n ? confini.findIndex(c => n <= c) + 1 : 0);
   const parti = [];
   for (let g = 0; g < 7; g++) {
@@ -294,10 +311,10 @@ function griglia() {
     for (let h = 0; h < 24; h++) {
       const n = conta[g][h];
       const testo = `${nomeGiorno(g, 'long')}, ${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}, ${nCommit(n)}`;
-      parti.push(`<span class="ora l${livello(n)}" style="grid-area: ${g + 1} / ${h + 2}" title="${testo}" role="img" aria-label="${testo}"></span>`);
+      parti.push(`<span class="ora l${livello(n)}" style="grid-area: ${g + 1} / ${h + 2}" title="${testo}" role="img" aria-label="${testo}">${n || ''}</span>`);
     }
   }
-  for (let h = 0; h < 24; h += 3) parti.push(`<span class="h" style="grid-area: 8 / ${h + 2} / 9 / span 3">${h}</span>`);
+  for (let h = 0; h < 24; h++) parti.push(`<span class="h${h % 3 ? ' fitta' : ''}" style="grid-area: 8 / ${h + 2}">${h}</span>`);
   $('#ore').innerHTML = parti.join('');
 
   const intervalli = [];
@@ -318,6 +335,7 @@ function tutto() {
   numeri();
   calendario();
   dettaglio();
+  pulsantiMesi();
   griglia();
 }
 
@@ -333,12 +351,24 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aspettoTem
 $('#lingua').onclick = () => { lingua = lingua === 'it' ? 'en' : 'it'; salva(CHIAVE_LINGUA, lingua); tutto(); };
 // il rimando dell'introduzione apre "Come leggere", che parte chiuso
 $('.rimando').onclick = () => { $('#come-leggere').open = true; };
+// clic su un mese: lo aggiunge o lo toglie; "Tutto l'anno" azzera la scelta
+$('#mesi').onclick = e => {
+  const b = e.target.closest('[data-mese]');
+  if (!b) return;
+  const m = b.dataset.mese;
+  if (m === 'tutti') mesi.clear();
+  else if (!mesi.delete(Number(m))) mesi.add(Number(m));
+  $('#mesi').querySelectorAll('[data-mese]').forEach(x => x.setAttribute('aria-pressed',
+    x.dataset.mese === 'tutti' ? !mesi.size : mesi.has(Number(x.dataset.mese))));
+  griglia();
+};
 $('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
   anno = Number(b.dataset.anno);
   scelto = null;
+  mesi.clear();
   tutto();
   scorriCalendario();
 };

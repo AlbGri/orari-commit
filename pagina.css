@@ -37,16 +37,26 @@
 #giorno .tabella :is(th, td) { text-align: left; }
 #giorno .scorre { padding: 0; }
 
+/* pulsanti separati: piu' mesi si scelgono insieme, e sul telefono vanno a capo */
+.mesi { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.mesi .btn { padding: 4px 9px; }
 .ore { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 6px;
   font-size: .85rem; line-height: 1; color: var(--muted); }
 /* righe basse: larga quanto il calendario, la griglia resta compatta */
-.ore .ora { height: 20px; }
+.ore .ora { display: flex; align-items: center; justify-content: center; height: 20px; overflow: hidden;
+  font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--ink); }
+/* sui gradini scuri il numero prende il colore del fondo; nel tema scuro la scala si inverte e cosi' anche il numero */
+.ore .ora.l3, .ore .ora.l4 { color: var(--surface); }
 .ore .gs { align-self: center; }
-.ore .h { padding-top: 3px; white-space: nowrap; }
+/* ora centrata sotto la sua cella; flex perche' sul telefono il numero e' piu' largo della cella e deborda dai due lati */
+.ore .h { display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
 
 .come { margin-top: 8px; }
 
 @media (max-width: 760px) {
   .cal { --cella: 16px; }
   .ore { gap: 1px; }
+  /* celle troppo strette per il numero: resta al tocco */
+  .ore .ora { font-size: 0; }
+  .ore .h.fitta { visibility: hidden; }
 }
