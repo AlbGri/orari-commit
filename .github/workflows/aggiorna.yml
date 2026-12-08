@@ -1,0 +1,49 @@
+name: Aggiorna dati e pagina
+
+on:
+  schedule:
+    - cron: "37 2 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: aggiorna
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblica.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Raccolta dei commit
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          TOKEN_PRIVATI: ${{ secrets.TOKEN_FACTOTUM }}
+        run: python3 raccolta/raccogli.py
+
+      # autore bot, cosi' i commit dei dati non finiscono nella pagina
+      - name: Commit dei dati
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dati/commit.json
+          git commit --quiet -m "chore: dati aggiornati"
+          git push
+
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: .
+
+      - id: pubblica
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
