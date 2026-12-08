@@ -1,0 +1,5 @@
+# Assenze dal lavoro: una per riga, solo la data, con la fascia oraria per un permesso di poche ore.
+# Mai il motivo. Le righe che iniziano con # sono ignorate.
+#
+# 2026-03-12
+# 2026-03-13 09:30-11:00
