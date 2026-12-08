@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Orari dei commit</title>
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6fa">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#232025">
+  <link rel="stylesheet" href="stile/caratteri/caratteri.css">
+  <link rel="stylesheet" href="stile/stile-comune.css">
+  <link rel="stylesheet" href="pagina.css">
+  <script src="tema.js"></script>
+  <script src="pagina.js" defer></script>
+</head>
+<body>
+  <header class="barra">
+    <h1 class="marchio" data-t="titolo">Orari dei commit</h1>
+    <span class="aggiornato" id="aggiornato"></span>
+    <span class="controlli">
+      <button type="button" class="btn lingua" id="lingua" aria-label="Read in English"><span class="et">EN</span></button>
+      <button type="button" class="btn tema" id="tema" aria-label="Scuro"><i></i><span class="et">Scuro</span></button>
+    </span>
+  </header>
+
+  <div class="pagina unica">
+    <main>
+      <p class="intro"><span data-t="intro"></span> <a class="rimando" href="#come-leggere" data-t="comeLink"></a></p>
+
+      <div class="comandi">
+        <div class="segmenti" id="anni" role="group" hidden></div>
+        <label class="interruttore"><input type="checkbox" id="feriali"> <span data-t="feriali"></span></label>
+      </div>
+
+      <p class="avviso errore" id="errore" hidden></p>
+
+      <section class="fila" aria-labelledby="titolo-numeri">
+        <h2 id="titolo-numeri"></h2>
+        <div class="riquadri">
+          <div class="riquadro"><span class="r-titolo" data-t="rCommit"></span><span class="r-num" id="n-commit">--</span></div>
+          <div class="riquadro"><span class="r-titolo" data-t="rGiorni"></span><span class="r-num" id="n-giorni">--</span></div>
+          <div class="riquadro"><span class="r-titolo" data-t="rProgetti"></span><span class="r-num" id="n-progetti">--</span></div>
+        </div>
+      </section>
+
+      <section aria-labelledby="titolo-calendario">
+        <h2 id="titolo-calendario" data-t="calendario"></h2>
+        <div class="scorre" id="scorre"><div class="cal" id="cal"></div></div>
+        <div class="legenda" id="legenda-cal"></div>
+      </section>
+
+      <section id="giorno" aria-live="polite">
+        <h3 id="giorno-titolo"></h3>
+        <p class="tenue" id="giorno-nota"></p>
+        <div class="scorre">
+          <table class="tabella stretta" id="giorno-tabella" hidden>
+            <thead><tr><th data-t="thCommit"></th><th data-t="thPush"></th><th data-t="thProgetto"></th><th data-t="thVerifica"></th></tr></thead>
+            <tbody id="giorno-righe"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section aria-labelledby="titolo-griglia">
+        <h2 id="titolo-griglia" data-t="griglia"></h2>
+        <p class="tenue" data-t="grigliaNota"></p>
+        <div class="ore" id="ore"></div>
+        <div class="legenda" id="legenda-ore"></div>
+      </section>
+
+      <section class="come" aria-labelledby="come-leggere">
+        <h2 id="come-leggere" data-t="come"></h2>
+        <p data-t="p1"></p>
+        <p data-t="p2"></p>
+        <p data-t="p3"></p>
+        <p data-t="p4"></p>
+      </section>
+
+      <footer class="piede">
+        <span data-t="piede"></span> <span class="solo-telefono" id="aggiornato-piede"></span>
+      </footer>
+    </main>
+  </div>
+</body>
+</html>

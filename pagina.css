@@ -1,0 +1,49 @@
+/* Stili propri della pagina; i valori comuni vengono da stile/stile-comune.css */
+.intro { margin-bottom: 10px; }
+.comandi { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.interruttore { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+
+/* calendario e tabelle larghe scorrono di lato; il margine lascia spazio all'anello del focus */
+.scorre { overflow-x: auto; padding: 3px 3px 6px; }
+.cal { --cella: 13px; display: grid; grid-template-rows: auto repeat(7, var(--cella)); gap: 3px; width: max-content;
+  font-size: .85rem; line-height: 1; color: var(--muted); }
+.cal .mese { grid-row: 1; padding-bottom: 3px; white-space: nowrap; }
+.cal .gs { grid-column: 1; padding-right: 6px; align-self: center; }
+
+.giorno, .ora, .campione { display: block; padding: 0; border: 1px solid var(--line); border-radius: 2px; background-color: var(--surface); }
+.giorno { width: var(--cella); height: var(--cella); cursor: pointer; }
+.giorno:hover { border-color: var(--ink); }
+.giorno.futuro { visibility: hidden; }
+.giorno[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
+/* gradini della scala sequenziale: il primo passo, troppo vicino al vuoto, resta fuori */
+.l1 { background-color: var(--seq2); }
+.l2 { background-color: var(--seq3); }
+.l3 { background-color: var(--seq4); }
+.l4 { background-color: var(--seq5); }
+/* festivi e giorni liberi: righe sottili sopra il colore, che resta leggibile */
+.tratto { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--surface) 3px 4.5px); }
+.tratto.l0 { background-image: repeating-linear-gradient(45deg, transparent 0 2.5px, var(--muted) 2.5px 3.5px); }
+
+.legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 6px; font-size: .88rem; color: var(--muted); }
+.legenda span { display: inline-flex; gap: 5px; align-items: center; }
+.campione { width: 13px; height: 13px; }
+
+#giorno { margin-top: 6px; }
+#giorno h3 { margin-top: 10px; }
+#giorno .tabella { white-space: nowrap; }
+/* ore e nomi hanno la stessa lunghezza: allineati a sinistra si leggono in colonna */
+#giorno .tabella :is(th, td) { text-align: left; }
+#giorno .scorre { padding: 0; }
+
+.ore { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); gap: 2px; max-width: 46rem; margin-top: 6px;
+  font-size: .85rem; line-height: 1; color: var(--muted); }
+.ore .ora { aspect-ratio: 1; }
+.ore .gs { align-self: center; }
+.ore .h { padding-top: 3px; white-space: nowrap; }
+
+.come { margin-top: 8px; }
+
+@media (max-width: 760px) {
+  .cal { --cella: 16px; }
+  .ore { gap: 1px; }
+}

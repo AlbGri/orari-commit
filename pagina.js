@@ -1,0 +1,398 @@
+'use strict';
+
+const $ = s => document.querySelector(s);
+// tutte le date e le ore sono quelle di Roma, per chiunque apra la pagina
+const FUSO = 'Europe/Rome';
+const INIZIO = 2026;
+const CHIAVE_LINGUA = 'orari-commit/lang';
+const CHIAVE_TEMA = 'orari-commit/tema';
+const COLORE_BARRA = { chiaro: '#f4f6fa', scuro: '#232025' }; // stile:consentito, i meta theme-color non leggono le variabili
+// gradini del calendario, commit al giorno: fissi, cosi' gli anni si confrontano
+const GRADINI = [1, 3, 6, 10];
+
+const leggi = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const salva = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* archivio del browser non disponibile */ } };
+
+let lingua = leggi(CHIAVE_LINGUA) === 'en' ? 'en' : 'it';
+let tema = document.documentElement.dataset.tema || null;
+
+const tr = (it, en) => ({ it, en });
+const TESTI = {
+  titolo: tr('Orari dei commit', 'Commit hours'),
+  intro: tr('Le ore in cui faccio commit nei miei progetti personali, dal 1° gennaio 2026, raccolte ogni notte da GitHub e Codeberg.',
+    'When I commit to my personal projects, since 1 January 2026, collected every night from GitHub and Codeberg.'),
+  comeLink: tr('Come leggere i dati', 'How to read the data'),
+  feriali: tr('Solo giorni feriali', 'Weekdays only'),
+  anni: tr('Anno', 'Year'),
+  rCommit: tr('Commit', 'Commits'),
+  rGiorni: tr('Giorni con commit', 'Days with commits'),
+  rProgetti: tr('Progetti pubblici', 'Public projects'),
+  calendario: tr('Calendario', 'Calendar'),
+  legVuoto: tr('Nessun commit', 'No commits'),
+  legGiorno: tr('Commit al giorno', 'Commits per day'),
+  legTratto: tr('Festivo o giorno libero', 'Holiday or day off'),
+  thCommit: tr('Commit (Roma)', 'Commit (Rome)'),
+  thPush: tr('Push', 'Push'),
+  thProgetto: tr('Progetto', 'Project'),
+  thVerifica: tr('Verifica', 'Check'),
+  privato: tr('privato', 'private'),
+  nonRegistrato: tr('non registrato', 'not recorded'),
+  festivo: tr('festivo', 'holiday'),
+  libero: tr('giorno libero', 'day off'),
+  liberoOre: tr('libero', 'off'),
+  griglia: tr('Giorno e ora', 'Day and hour'),
+  grigliaNota: tr('Commit per giorno della settimana e ora (Roma).', 'Commits by weekday and hour (Rome).'),
+  legOra: tr('Commit nell\'ora', 'Commits in the hour'),
+  soloFeriali: tr('solo giorni feriali', 'weekdays only'),
+  come: tr('Come leggere', 'How to read'),
+  p1: tr('Ogni commit ha due ore. L\'ora dell\'autore la scrive il computer su cui nasce il commit, e decide la casella del calendario e della griglia. L\'ora del push la registra GitHub o Codeberg quando il commit arriva sul server, quindi non dipende dal mio computer. Nel dettaglio del giorno compare accanto all\'altra come riscontro. L\'ora dell\'autore si può cambiare a mano, quella del push no. Fra le due possono passare ore, per esempio con un commit fatto la sera e inviato la mattina dopo.',
+    'Every commit has two times. The author time is written by the computer the commit is made on, and it places the commit in the calendar and in the grid. The push time is recorded by GitHub or Codeberg when the commit reaches the server, so it does not depend on my computer. The day detail shows it next to the other one as a cross-check. The author time can be changed by hand, the push time cannot. Hours can pass between the two, for example when a commit is made in the evening and sent the next morning.'),
+  p2: tr('La pagina misura quando nasce un commit. Il tempo passato prima a leggere, pensare o provare non lascia traccia, e un commit può raccogliere il lavoro di più giorni. Per questo i numeri descrivono un\'abitudine e non hanno valore di prova.',
+    'The page measures when a commit is made. Time spent reading, thinking or testing beforehand leaves no trace, and one commit can gather several days of work. For this reason the numbers describe a habit and carry no weight as evidence.'),
+  p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, su tutti i rami, esclusi i fork. Dei repository privati la pagina mostra solo l\'ora, con la scritta "privato". Ogni commit pubblico ha il link alla sua pagina, dove chiunque può verificare l\'ora. Un commit raccolto resta qui anche se poi sparisce dal repository.',
+    'It covers all my repositories on GitHub and Codeberg, on every branch, forks excluded. For private repositories the page shows only the time, marked "private". Every public commit links to its own page, where anyone can check the time. A commit collected here stays even if it later disappears from the repository.'),
+  p4: tr('Le ore sono quelle di Roma. Nel calendario sono tratteggiati i festivi e i giorni liberi, interi o di poche ore. L\'interruttore "Solo giorni feriali" toglie dai numeri e dalla griglia i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. The calendar hatches public holidays and days off, whole or of a few hours. The "Weekdays only" switch removes weekends, holidays and whole days off from the numbers and the grid.'),
+  piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
+    'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
+  errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
+};
+const t = chiave => TESTI[chiave][lingua];
+const locale = () => (lingua === 'it' ? 'it-IT' : 'en-GB');
+const nCommit = n => (lingua === 'en' && n !== 1 ? `${n} commits` : `${n} commit`);
+
+// bandiere disegnate: su Windows le emoji delle bandiere diventano due lettere
+const BANDIERE = {
+  EN: '<svg viewBox="0 0 60 40" aria-hidden="true"><rect width="60" height="40" fill="#012169"/><path d="M0 0l60 40M60 0L0 40" stroke="#fff" stroke-width="8"/>' // stile:consentito
+    + '<path d="M0 0l60 40M60 0L0 40" stroke="#c8102e" stroke-width="3"/><path d="M30 0v40M0 20h60" stroke="#fff" stroke-width="12"/>' // stile:consentito
+    + '<path d="M30 0v40M0 20h60" stroke="#c8102e" stroke-width="7"/></svg>', // stile:consentito
+  IT: '<svg viewBox="0 0 3 2" aria-hidden="true"><rect width="1" height="2" fill="#009246"/><rect x="1" width="1" height="2" fill="#fff"/><rect x="2" width="1" height="2" fill="#ce2b37"/></svg>', // stile:consentito
+};
+
+// ---- Date: chiavi "AAAA-MM-GG" nell'ora di Roma
+
+const PARTI = new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit',
+  hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+function roma(data) {
+  const p = Object.fromEntries(PARTI.formatToParts(data).map(x => [x.type, x.value]));
+  return { giorno: `${p.year}-${p.month}-${p.day}`, ora: Number(p.hour), hhmm: `${p.hour}:${p.minute}` };
+}
+const daChiave = k => new Date(k + 'T12:00:00Z');
+const chiave = d => d.toISOString().slice(0, 10);
+const giornoSettimana = k => (daChiave(k).getUTCDay() + 6) % 7; // lunedi' = 0
+const spostaGiorni = (k, n) => chiave(new Date(daChiave(k).getTime() + n * 864e5));
+
+function dataLunga(k) {
+  const d = daChiave(k), g = d.getUTCDate();
+  const nome = opz => new Intl.DateTimeFormat(locale(), { ...opz, timeZone: 'UTC' }).format(d);
+  const sett = nome({ weekday: 'long' });
+  if (lingua === 'en') return `${sett} ${g} ${nome({ month: 'long' })} ${d.getUTCFullYear()}`;
+  return `${sett[0].toUpperCase() + sett.slice(1)} ${g === 1 ? '1°' : g} ${nome({ month: 'long' })} ${d.getUTCFullYear()}`;
+}
+const dataBreve = k => new Intl.DateTimeFormat(locale(), { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(daChiave(k));
+const nomeGiorno = (i, forma) => new Intl.DateTimeFormat(locale(), { weekday: forma, timeZone: 'UTC' })
+  .format(daChiave(spostaGiorni('2026-01-05', i))); // 5/1/2026 e' un lunedi'
+
+// Pasqua gregoriana (algoritmo di Meeus): serve per Pasquetta
+function pasqua(anno) {
+  const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mese = Math.floor((h + l - 7 * m + 114) / 31), giorno = ((h + l - 7 * m + 114) % 31) + 1;
+  return chiave(new Date(Date.UTC(anno, mese - 1, giorno, 12)));
+}
+const festiviCache = new Map();
+function festivi(anno) {
+  if (!festiviCache.has(anno)) {
+    const fissi = ['01-01', '01-06', '04-25', '05-01', '06-02', '06-29', '08-15', '11-01', '12-08', '12-25', '12-26'];
+    // il 4 ottobre e' festa nazionale dal 2026
+    if (anno >= 2026) fissi.push('10-04');
+    festiviCache.set(anno, new Set([...fissi.map(f => `${anno}-${f}`), spostaGiorni(pasqua(anno), 1)]));
+  }
+  return festiviCache.get(anno);
+}
+
+// ---- Dati
+
+let assenze = new Map();   // giorno -> fascia ("09:30-11:00") o null per il giorno intero
+let commit = [];           // ogni commit con le ore di Roma gia' calcolate
+let perGiorno = new Map(); // giorno -> commit di quel giorno
+let indirizzi = {};        // repo pubblico -> indirizzo
+let aggiornato = null;
+
+function leggiAssenze(testo) {
+  const m = new Map();
+  for (const riga of testo.split(/\r?\n/)) {
+    const r = riga.trim();
+    if (!r || r.startsWith('#')) continue;
+    const [data, fascia] = r.split(/\s+/);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) { console.warn('Riga di assenze.txt non valida:', r); continue; }
+    m.set(data, fascia || null);
+  }
+  return m;
+}
+
+function tipo(k) {
+  if (festivi(Number(k.slice(0, 4))).has(k)) return 'festivo';
+  if (assenze.has(k)) return assenze.get(k) ? 'parziale' : 'libero';
+  return giornoSettimana(k) >= 5 ? 'weekend' : 'feriale';
+}
+const feriale = k => ['feriale', 'parziale'].includes(tipo(k));
+function tipoTesto(k) {
+  const ti = tipo(k);
+  if (ti === 'festivo') return t('festivo');
+  if (ti === 'libero') return t('libero');
+  if (ti === 'parziale') return `${t('liberoOre')} ${assenze.get(k)}`;
+  return '';
+}
+
+// ---- Stato
+
+const oggi = roma(new Date()).giorno;
+let anno = Number(oggi.slice(0, 4));
+let soloFeriali = false;
+let scelto = null;
+
+function ultimoGiornoConCommit(a) {
+  const giorni = [...perGiorno.keys()].filter(k => k.startsWith(a + '-')).sort();
+  return giorni.length ? giorni[giorni.length - 1] : null;
+}
+
+// ---- Disegno
+
+function testiFissi() {
+  document.documentElement.lang = lingua;
+  document.title = t('titolo');
+  document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+  $('#anni').setAttribute('aria-label', t('anni'));
+  const altra = lingua === 'it' ? 'EN' : 'IT';
+  $('#lingua').innerHTML = BANDIERE[altra] + `<span class="et">${altra}</span>`;
+  $('#lingua').setAttribute('aria-label', altra === 'EN' ? 'Read in English' : 'Leggi in italiano');
+  if (aggiornato) {
+    const a = roma(new Date(aggiornato));
+    const g = daChiave(a.giorno).getUTCDate();
+    const data = dataLunga(a.giorno).replace(/^\S+ /, ''); // senza il giorno della settimana
+    const articolo = g === 8 || g === 11 ? 'all\'' : 'al ';
+    const testo = lingua === 'it'
+      ? `Dati aggiornati ${articolo}${data}, ${a.hhmm} (Roma)`
+      : `Data updated ${data}, ${a.hhmm} (Rome)`;
+    $('#aggiornato').textContent = testo;
+    $('#aggiornato-piede').textContent = testo;
+  }
+}
+
+function aspettoTema() {
+  const scuro = (tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'scuro' : 'chiaro')) === 'scuro';
+  if (tema) document.documentElement.dataset.tema = tema;
+  const etichetta = lingua === 'it' ? (scuro ? 'Chiaro' : 'Scuro') : (scuro ? 'Light' : 'Dark');
+  $('#tema .et').textContent = etichetta;
+  $('#tema').setAttribute('aria-label', lingua === 'it' ? `Passa al tema ${etichetta.toLowerCase()}`
+    : `Switch to ${etichetta.toLowerCase()} theme`);
+  // con un tema scelto a mano la barra del telefono prende il suo colore, se no vince quello del sistema
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => {
+    m.content = tema ? COLORE_BARRA[tema] : (m.media.includes('dark') ? COLORE_BARRA.scuro : COLORE_BARRA.chiaro);
+  });
+}
+
+function anni() {
+  const fine = Math.max(Number(oggi.slice(0, 4)), INIZIO);
+  const elenco = [];
+  for (let a = INIZIO; a <= fine; a++) elenco.push(a);
+  const box = $('#anni');
+  box.hidden = elenco.length < 2;
+  box.innerHTML = elenco.map(a => `<button type="button" class="btn" data-anno="${a}" aria-pressed="${a === anno}">${a}</button>`).join('');
+}
+
+function numeri() {
+  const scelti = commit.filter(c => c.a.giorno.startsWith(anno + '-') && (!soloFeriali || feriale(c.a.giorno)));
+  const fmt = new Intl.NumberFormat(locale()).format;
+  $('#titolo-numeri').textContent = soloFeriali ? `${anno}, ${t('soloFeriali')}` : String(anno);
+  $('#n-commit').textContent = fmt(scelti.length);
+  $('#n-giorni').textContent = fmt(new Set(scelti.map(c => c.a.giorno)).size);
+  $('#n-progetti').textContent = fmt(new Set(scelti.filter(c => c.repo).map(c => c.repo)).size);
+}
+
+const gradino = n => GRADINI.filter(s => n >= s).length;
+
+function etichettaGiorno(k) {
+  const n = (perGiorno.get(k) || []).length;
+  return [dataLunga(k), tipoTesto(k), nCommit(n)].filter(Boolean).join(', ');
+}
+
+function calendario() {
+  const primo = `${anno}-01-01`;
+  const scarto = giornoSettimana(primo);
+  const giorni = (Date.UTC(anno + 1, 0, 1) - Date.UTC(anno, 0, 1)) / 864e5;
+  const settimane = Math.floor((giorni - 1 + scarto) / 7) + 1;
+  const parti = [];
+  const nomeMese = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
+  for (let m = 0; m < 12; m++) {
+    const k = chiave(new Date(Date.UTC(anno, m, 1, 12)));
+    const i = (Date.UTC(anno, m, 1) - Date.UTC(anno, 0, 1)) / 864e5;
+    parti.push(`<span class="mese" style="grid-column: ${Math.floor((i + scarto) / 7) + 2} / span 4">${nomeMese.format(daChiave(k))}</span>`);
+  }
+  [0, 2, 4].forEach(i => parti.push(`<span class="gs" style="grid-row: ${i + 2}">${nomeGiorno(i, 'short')}</span>`));
+  for (let i = 0; i < giorni; i++) {
+    const k = spostaGiorni(primo, i);
+    const n = (perGiorno.get(k) || []).length;
+    const classi = ['giorno', 'l' + gradino(n)];
+    if (['festivo', 'libero', 'parziale'].includes(tipo(k))) classi.push('tratto');
+    if (k > oggi) classi.push('futuro');
+    const etichetta = etichettaGiorno(k);
+    parti.push(`<button type="button" class="${classi.join(' ')}" data-g="${k}" style="grid-area: ${(i + scarto) % 7 + 2} / ${Math.floor((i + scarto) / 7) + 2}"`
+      + ` title="${etichetta}" aria-label="${etichetta}" aria-pressed="${k === scelto}" tabindex="${k === scelto ? 0 : -1}"></button>`);
+  }
+  const cal = $('#cal');
+  cal.style.gridTemplateColumns = `auto repeat(${settimane}, var(--cella))`;
+  cal.innerHTML = parti.join('');
+  if (!scelto) cal.querySelector('.giorno:not(.futuro)').tabIndex = 0;
+
+  const intervalli = GRADINI.map((s, j) => (j < GRADINI.length - 1 ? (GRADINI[j + 1] - 1 > s ? `${s}-${GRADINI[j + 1] - 1}` : `${s}`) : `${s}+`));
+  $('#legenda-cal').innerHTML = `<span><i class="campione l0"></i>${t('legVuoto')}</span>`
+    + `<span>${t('legGiorno')}</span>` + intervalli.map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('')
+    + `<span><i class="campione l0 tratto"></i>${t('legTratto')}</span>`;
+}
+
+function mostraScelto() {
+  // sul telefono il calendario scorre di lato: si apre sul giorno scelto
+  const scorre = $('#scorre');
+  const b = scelto && $(`.giorno[data-g="${scelto}"]`);
+  if (b && scorre.scrollWidth > scorre.clientWidth) scorre.scrollLeft = b.offsetLeft - scorre.clientWidth / 2;
+}
+
+function dettaglio() {
+  const tabella = $('#giorno-tabella');
+  if (!scelto) {
+    $('#giorno-titolo').textContent = '';
+    $('#giorno-nota').textContent = t('legVuoto');
+    tabella.hidden = true;
+    return;
+  }
+  const lista = (perGiorno.get(scelto) || []).slice().sort((x, y) => x.autore.localeCompare(y.autore));
+  $('#giorno-titolo').textContent = [dataLunga(scelto), tipoTesto(scelto)].filter(Boolean).join(', ');
+  $('#giorno-nota').textContent = lista.length ? nCommit(lista.length) : t('legVuoto');
+  tabella.hidden = !lista.length;
+  $('#giorno-righe').innerHTML = lista.map(c => {
+    const push = !c.p ? `<span class="tenue">${t('nonRegistrato')}</span>`
+      : c.p.giorno === c.a.giorno ? c.p.hhmm : `${dataBreve(c.p.giorno)}, ${c.p.hhmm}`;
+    const progetto = c.repo || `<span class="tenue">${t('privato')}</span>`;
+    const link = c.repo && c.sha && indirizzi[c.repo]
+      ? `<a href="${indirizzi[c.repo]}/commit/${c.sha}"><code>${c.sha.slice(0, 7)}</code></a>` : '';
+    return `<tr><td>${c.a.hhmm}</td><td>${push}</td><td>${progetto}</td><td>${link}</td></tr>`;
+  }).join('');
+}
+
+function griglia() {
+  const conta = Array.from({ length: 7 }, () => new Array(24).fill(0));
+  commit.forEach(c => {
+    if (!c.a.giorno.startsWith(anno + '-') || (soloFeriali && !feriale(c.a.giorno))) return;
+    conta[giornoSettimana(c.a.giorno)][c.a.ora]++;
+  });
+  const massimo = Math.max(1, ...conta.flat());
+  // quattro gradini in parti uguali fino al massimo dell'anno
+  const confini = [1, 2, 3, 4].map(j => Math.ceil(massimo * j / 4));
+  const livello = n => (n ? confini.findIndex(c => n <= c) + 1 : 0);
+  const parti = [];
+  for (let g = 0; g < 7; g++) {
+    parti.push(`<span class="gs" style="grid-row: ${g + 1}">${nomeGiorno(g, 'short')}</span>`);
+    for (let h = 0; h < 24; h++) {
+      const n = conta[g][h];
+      const testo = `${nomeGiorno(g, 'long')}, ${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}, ${nCommit(n)}`;
+      parti.push(`<span class="ora l${livello(n)}" style="grid-area: ${g + 1} / ${h + 2}" title="${testo}" role="img" aria-label="${testo}"></span>`);
+    }
+  }
+  for (let h = 0; h < 24; h += 3) parti.push(`<span class="h" style="grid-area: 8 / ${h + 2} / 9 / span 3">${h}</span>`);
+  $('#ore').innerHTML = parti.join('');
+
+  const intervalli = [];
+  let da = 1;
+  confini.forEach((c, j) => {
+    if (c >= da) intervalli.push([j + 1, c > da ? `${da}-${c}` : `${da}`]);
+    da = c + 1;
+  });
+  $('#legenda-ore').innerHTML = `<span>${t('legOra')}</span>`
+    + intervalli.map(([j, s]) => `<span><i class="campione l${j}"></i>${s}</span>`).join('');
+}
+
+function tutto() {
+  testiFissi();
+  aspettoTema();
+  if (!commit.length && !aggiornato) return;
+  anni();
+  numeri();
+  calendario();
+  dettaglio();
+  griglia();
+}
+
+// ---- Comandi
+
+$('#tema').onclick = () => {
+  const scuro = (tema || (matchMedia('(prefers-color-scheme: dark)').matches ? 'scuro' : 'chiaro')) === 'scuro';
+  tema = scuro ? 'chiaro' : 'scuro';
+  salva(CHIAVE_TEMA, tema);
+  aspettoTema();
+};
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aspettoTema);
+$('#lingua').onclick = () => { lingua = lingua === 'it' ? 'en' : 'it'; salva(CHIAVE_LINGUA, lingua); tutto(); };
+$('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
+$('#anni').onclick = e => {
+  const b = e.target.closest('[data-anno]');
+  if (!b) return;
+  anno = Number(b.dataset.anno);
+  scelto = ultimoGiornoConCommit(anno);
+  tutto();
+  mostraScelto();
+};
+
+function scegli(k, fuoco) {
+  const nuovo = $(`.giorno[data-g="${k}"]`);
+  if (!nuovo || nuovo.classList.contains('futuro')) return;
+  document.querySelectorAll('.giorno[aria-pressed="true"], .giorno[tabindex="0"]').forEach(b => {
+    b.setAttribute('aria-pressed', 'false');
+    b.tabIndex = -1;
+  });
+  nuovo.setAttribute('aria-pressed', 'true');
+  nuovo.tabIndex = 0;
+  if (fuoco) nuovo.focus();
+  scelto = k;
+  dettaglio();
+}
+$('#cal').onclick = e => { const b = e.target.closest('.giorno'); if (b) scegli(b.dataset.g, false); };
+// frecce come in un calendario: destra e sinistra una settimana, su e giu' un giorno
+const PASSI = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
+$('#cal').onkeydown = e => {
+  const b = e.target.closest('.giorno');
+  if (!b || !(e.key in PASSI)) return;
+  e.preventDefault();
+  scegli(spostaGiorni(b.dataset.g, PASSI[e.key]), true);
+};
+
+// ---- Avvio
+
+testiFissi();
+aspettoTema();
+async function scarica(indirizzo, comeTesto) {
+  const r = await fetch(indirizzo, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${indirizzo}: HTTP ${r.status}`);
+  return comeTesto ? r.text() : r.json();
+}
+Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true)]).then(([dati, testoAssenze]) => {
+  assenze = leggiAssenze(testoAssenze);
+  indirizzi = dati.repo;
+  aggiornato = dati.aggiornato;
+  commit = dati.commit.map(c => ({ ...c, a: roma(new Date(c.autore)), p: c.push ? roma(new Date(c.push)) : null }));
+  perGiorno = new Map();
+  commit.forEach(c => {
+    if (!perGiorno.has(c.a.giorno)) perGiorno.set(c.a.giorno, []);
+    perGiorno.get(c.a.giorno).push(c);
+  });
+  scelto = ultimoGiornoConCommit(anno);
+  tutto();
+  mostraScelto();
+}).catch(err => {
+  console.error(err);
+  const box = $('#errore');
+  box.innerHTML = t('errore');
+  box.hidden = false;
+});
