@@ -36,6 +36,14 @@
 
       <p class="avviso errore" id="errore" hidden></p>
 
+      <section aria-labelledby="titolo-griglia">
+        <h2 id="titolo-griglia" data-t="griglia"></h2>
+        <p class="tenue" data-t="grigliaNota"></p>
+        <div class="mesi" id="mesi" role="group"></div>
+        <div class="ore" id="ore"></div>
+        <div class="legenda" id="legenda-ore"></div>
+      </section>
+
       <section aria-labelledby="titolo-calendario">
         <h2 id="titolo-calendario" data-t="calendario"></h2>
         <div class="scorre" id="scorre"><div class="cal" id="cal"></div></div>
@@ -43,22 +51,18 @@
       </section>
 
       <section id="giorno" aria-live="polite" hidden>
-        <h3 id="giorno-titolo"></h3>
+        <div class="giorno-testa">
+          <h3 id="giorno-titolo"></h3>
+          <button type="button" class="btn" id="chiudi" data-t="chiudi"></button>
+        </div>
         <p class="tenue" id="giorno-nota"></p>
+        <div class="ore" id="giornata" hidden></div>
         <div class="scorre">
           <table class="tabella stretta" id="giorno-tabella" hidden>
             <thead><tr><th data-t="thCommit"></th><th data-t="thPush"></th><th data-t="thProgetto"></th><th data-t="thVerifica"></th></tr></thead>
             <tbody id="giorno-righe"></tbody>
           </table>
         </div>
-      </section>
-
-      <section aria-labelledby="titolo-griglia">
-        <h2 id="titolo-griglia" data-t="griglia"></h2>
-        <p class="tenue" data-t="grigliaNota"></p>
-        <div class="mesi" id="mesi" role="group"></div>
-        <div class="ore" id="ore"></div>
-        <div class="legenda" id="legenda-ore"></div>
       </section>
 
       <details class="piega come" id="come-leggere">

@@ -31,11 +31,14 @@
 .campione { width: 13px; height: 13px; }
 
 #giorno { margin-top: 6px; }
-#giorno h3 { margin-top: 10px; }
+.giorno-testa { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; }
+#giorno h3 { margin: 0; }
+#chiudi { padding: 4px 9px; }
 #giorno .tabella { white-space: nowrap; }
 /* ore e nomi hanno la stessa lunghezza: allineati a sinistra si leggono in colonna */
 #giorno .tabella :is(th, td) { text-align: left; }
-#giorno .scorre { padding: 0; }
+#giorno .scorre { padding: 0; margin-top: 10px; }
+#giorno .gruppo th { padding-top: 10px; font-weight: 600; border-bottom-color: var(--muted); }
 
 /* pulsanti separati: piu' mesi si scelgono insieme, e sul telefono vanno a capo */
 .mesi { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }

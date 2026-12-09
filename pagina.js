@@ -10,6 +10,8 @@ const COLORE_BARRA = { chiaro: '#f4f6fa', scuro: '#232025' }; // stile:consentit
 // gradini del calendario, commit al giorno: fissi, cosi' gli anni si confrontano; raddoppiano,
 // perche' i giorni con pochi commit sono molti piu' di quelli con tanti
 const GRADINI = [1, 3, 8, 16];
+// gradini della giornata, commit in un'ora: 1, 2-3, 4-6, 7+, fissi come quelli del calendario
+const GRADINI_ORA = [1, 2, 4, 7];
 
 const leggi = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const salva = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* archivio del browser non disponibile */ } };
@@ -31,6 +33,7 @@ const TESTI = {
   legTratto: tr('Festivo o giorno libero', 'Holiday or day off'),
   thCommit: tr('Commit (Roma)', 'Commit (Rome)'),
   thPush: tr('Push', 'Push'),
+  chiudi: tr('Chiudi', 'Close'),
   thProgetto: tr('Progetto', 'Project'),
   thVerifica: tr('Verifica', 'Check'),
   privato: tr('privato', 'private'),
@@ -269,19 +272,41 @@ function dettaglio() {
   $('#giorno').hidden = !scelto;
   if (!scelto) return;
   const tabella = $('#giorno-tabella');
-  const lista = (perGiorno.get(scelto) || []).slice().sort((x, y) => x.autore.localeCompare(y.autore));
+  // ordine per istante: le ore salvate hanno fusi diversi ("Z", "+01:00"), il testo non si confronta
+  const lista = (perGiorno.get(scelto) || []).slice().sort((x, y) => new Date(x.autore) - new Date(y.autore));
   $('#giorno-titolo').textContent = [dataLunga(scelto), tipoTesto(scelto)].filter(Boolean).join(', ');
   $('#giorno-nota').textContent = lista.length ? nCommit(lista.length) : t('legVuoto');
   tabella.hidden = !lista.length;
+  $('#giornata').hidden = !lista.length;
+
+  const perOra = new Array(24).fill(0);
+  lista.forEach(c => perOra[c.a.ora]++);
+  const livello = n => GRADINI_ORA.filter(g => n >= g).length;
+  $('#giornata').innerHTML = `<span class="gs" style="grid-row: 1">${nomeGiorno(giornoSettimana(scelto), 'short')}</span>`
+    + perOra.map((n, h) => cellaOra(1, h, n, livello(n), `${fasciaOra(h)}, ${nCommit(n)}`)).join('')
+    + etichetteOre(2);
+
+  let oraGruppo = -1;
   $('#giorno-righe').innerHTML = lista.map(c => {
     const push = !c.p ? `<span class="tenue">${t('nonRegistrato')}</span>`
       : c.p.giorno === c.a.giorno ? c.p.hhmm : `${dataBreve(c.p.giorno)}, ${c.p.hhmm}`;
     const progetto = c.repo || `<span class="tenue">${t('privato')}</span>`;
     const link = c.repo && c.sha && indirizzi[c.repo]
       ? `<a href="${indirizzi[c.repo]}/commit/${c.sha}"><code>${c.sha.slice(0, 7)}</code></a>` : '';
-    return `<tr><td>${c.a.hhmm}</td><td>${push}</td><td>${progetto}</td><td>${link}</td></tr>`;
+    const gruppo = c.a.ora === oraGruppo ? ''
+      : `<tr class="gruppo"><th colspan="4">${fasciaOra(c.a.ora)}, ${nCommit(perOra[c.a.ora])}</th></tr>`;
+    oraGruppo = c.a.ora;
+    return `${gruppo}<tr><td>${c.a.hhmm}</td><td>${push}</td><td>${progetto}</td><td>${link}</td></tr>`;
   }).join('');
 }
+
+// ---- Righe di ore: la griglia e la giornata del dettaglio usano le stesse celle
+
+const fasciaOra = h => `${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}`;
+const cellaOra = (riga, h, n, liv, testo) => `<span class="ora l${liv}" style="grid-area: ${riga} / ${h + 2}" `
+  + `title="${testo}" role="img" aria-label="${testo}">${n || ''}</span>`;
+const etichetteOre = riga => Array.from({ length: 24 }, (_, h) =>
+  `<span class="h${h % 3 ? ' fitta' : ''}" style="grid-area: ${riga} / ${h + 2}">${h}</span>`).join('');
 
 function pulsantiMesi() {
   const nome = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
@@ -310,12 +335,10 @@ function griglia() {
     parti.push(`<span class="gs" style="grid-row: ${g + 1}">${nomeGiorno(g, 'short')}</span>`);
     for (let h = 0; h < 24; h++) {
       const n = conta[g][h];
-      const testo = `${nomeGiorno(g, 'long')}, ${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}, ${nCommit(n)}`;
-      parti.push(`<span class="ora l${livello(n)}" style="grid-area: ${g + 1} / ${h + 2}" title="${testo}" role="img" aria-label="${testo}">${n || ''}</span>`);
+      parti.push(cellaOra(g + 1, h, n, livello(n), `${nomeGiorno(g, 'long')}, ${fasciaOra(h)}, ${nCommit(n)}`));
     }
   }
-  for (let h = 0; h < 24; h++) parti.push(`<span class="h${h % 3 ? ' fitta' : ''}" style="grid-area: 8 / ${h + 2}">${h}</span>`);
-  $('#ore').innerHTML = parti.join('');
+  $('#ore').innerHTML = parti.join('') + etichetteOre(8);
 
   const intervalli = [];
   let da = 1;
@@ -386,7 +409,21 @@ function scegli(k, fuoco) {
   scelto = k;
   dettaglio();
 }
-$('#cal').onclick = e => { const b = e.target.closest('.giorno'); if (b) scegli(b.dataset.g, false); };
+// il giorno chiuso resta raggiungibile con il tasto Tab; il fuoco ci torna, cosi' sul telefono si rivede il calendario
+function chiudi(fuoco) {
+  const b = $(`.giorno[data-g="${scelto}"]`);
+  b.setAttribute('aria-pressed', 'false');
+  if (fuoco) b.focus();
+  scelto = null;
+  dettaglio();
+}
+$('#chiudi').onclick = () => chiudi(true);
+$('#cal').onclick = e => {
+  const b = e.target.closest('.giorno');
+  if (!b) return;
+  if (b.dataset.g === scelto) chiudi(false);
+  else scegli(b.dataset.g, false);
+};
 // frecce come in un calendario: destra e sinistra una settimana, su e giu' un giorno
 const PASSI = { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 };
 $('#cal').onkeydown = e => {
