@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-09T15:24:00Z",
+  "aggiornato": "2026-12-09T23:10:24Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00", "push": "2026-02-01T17:56:16Z"},
@@ -995,6 +995,7 @@
     {"repo": "pages", "sha": "ccfea968448f3b364623ac75515797c82c640627", "autore": "2026-12-08T21:22:35+01:00", "push": "2026-12-08T20:30:24Z"},
     {"repo": "orari-commit", "sha": "7d04b930dccb9b736c03f105adb223dbc18a6a4b", "autore": "2026-12-08T21:59:48+01:00", "push": "2026-12-08T20:59:52Z"},
     {"repo": "follow-me", "sha": "6edd58478b73bfa9f1cbae053abd98852ac90923", "autore": "2026-12-08T22:30:17+01:00", "push": "2026-12-08T21:33:07Z"},
-    {"repo": "raspi-homelab", "sha": "1cd1cb272d7deb978f3d95e1df94b2404b135d13", "autore": "2026-12-08T23:13:21+01:00", "push": "2026-12-08T22:16:34Z"}
+    {"repo": "raspi-homelab", "sha": "1cd1cb272d7deb978f3d95e1df94b2404b135d13", "autore": "2026-12-08T23:13:21+01:00", "push": "2026-12-08T22:16:34Z"},
+    {"repo": "orari-commit", "sha": "ceac8da3e7ad78d5d6bade02ea0b9e29c5e85d8e", "autore": "2026-12-10T00:08:00+01:00", "push": "2026-12-09T23:08:49Z"}
   ]
 }
