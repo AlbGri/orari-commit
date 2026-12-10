@@ -9,7 +9,7 @@ Misura l'ora in cui nasce un commit. Il lavoro fatto prima, a leggere o a provar
 - Una riga con i commit dell'anno, i giorni con commit e i progetti pubblici
 - L'interruttore "Solo giorni feriali", che toglie da numeri e griglia i weekend, i festivi e i giorni liberi
 - La griglia giorno della settimana per ora, con il filtro dei mesi
-- Il calendario dell'anno, con un colore per il numero di commit del giorno e i festivi e i giorni liberi tratteggiati
+- Il calendario dell'anno, con un colore per il numero di commit del giorno e un punto sui festivi e sui giorni liberi
 - Al clic su un giorno, una riga con i commit di ogni ora e sotto ogni commit, raggruppato per ora, con l'ora dell'autore, l'ora del push, il progetto e il link al commit se il repository è pubblico. Un secondo clic sul giorno o "Chiudi" lo richiude
 
 Le ore sono quelle di Roma. La pagina è in italiano e in inglese.

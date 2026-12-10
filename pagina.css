@@ -10,7 +10,11 @@
 .cal { --cella: 13px; display: grid; grid-template-rows: auto; gap: 3px; width: 100%; min-width: max-content;
   font-size: .85rem; line-height: 1; color: var(--muted); }
 .cal .mese { grid-row: 1; padding-bottom: 3px; white-space: nowrap; }
-.cal .gs { grid-column: 1; padding-right: 6px; align-self: center; }
+.cal .gs { padding-right: 6px; align-self: center; }
+.cal .gs.destra { padding: 0 0 0 6px; }
+/* riga e colonna sotto il mouse: dietro le celle, si vede negli spazi fra l'una e l'altra */
+.croce { pointer-events: none; margin: -1.5px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+.ore .croce { margin: -1px; }
 
 .giorno, .ora, .campione { display: block; padding: 0; border: 1px solid var(--line); border-radius: 2px; background-color: var(--surface); }
 .giorno { aspect-ratio: 1; cursor: pointer; }
@@ -22,9 +26,12 @@
 .l2 { background-color: var(--seq3); }
 .l3 { background-color: var(--seq4); }
 .l4 { background-color: var(--seq5); }
-/* festivi e giorni liberi: righe sottili sopra il colore, che resta leggibile */
-.tratto { background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--surface) 3px 4.5px); }
-.tratto.l0 { background-image: repeating-linear-gradient(45deg, transparent 0 2.5px, var(--muted) 2.5px 3.5px); }
+/* festivi e giorni liberi: un punto al centro, che lascia intero il colore; disegnato con un
+   gradiente perche' la regola di sicurezza della pagina non carica immagini. Il colore segue i
+   numeri della griglia: scuro sui gradini chiari, chiaro su quelli scuri */
+.segnato { --colore-segno: var(--ink); background-image: radial-gradient(circle, var(--colore-segno) 0 1.8px, transparent 2.3px); }
+.segnato.l0 { --colore-segno: var(--muted); }
+.segnato.l3, .segnato.l4 { --colore-segno: var(--surface); }
 
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 6px; font-size: .88rem; color: var(--muted); }
 .legenda span { display: inline-flex; gap: 5px; align-items: center; }
@@ -43,7 +50,7 @@
 /* pulsanti separati: piu' mesi si scelgono insieme, e sul telefono vanno a capo */
 .mesi { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .mesi .btn { padding: 4px 9px; }
-.ore { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); gap: 2px; margin-top: 6px;
+.ore { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)) 2.6em; gap: 2px; margin-top: 6px;
   font-size: .85rem; line-height: 1; color: var(--muted); }
 /* righe basse: larga quanto il calendario, la griglia resta compatta */
 .ore .ora { display: flex; align-items: center; justify-content: center; height: 20px; overflow: hidden;
@@ -51,6 +58,7 @@
 /* sui gradini scuri il numero prende il colore del fondo; nel tema scuro la scala si inverte e cosi' anche il numero */
 .ore .ora.l3, .ore .ora.l4 { color: var(--surface); }
 .ore .gs { align-self: center; }
+.ore .gs.destra { padding-left: 4px; }
 /* ora centrata sotto la sua cella; flex perche' sul telefono il numero e' piu' largo della cella e deborda dai due lati */
 .ore .h { display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
 
@@ -58,7 +66,9 @@
 
 @media (max-width: 760px) {
   .cal { --cella: 16px; }
-  .ore { gap: 1px; }
+  /* la griglia si vede tutta e basta il nome a sinistra; la colonna in piu' stringerebbe le celle */
+  .ore { gap: 1px; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); }
+  .ore .destra { display: none; }
   /* celle troppo strette per il numero: resta al tocco */
   .ore .ora { font-size: 0; }
   .ore .h.fitta { visibility: hidden; }

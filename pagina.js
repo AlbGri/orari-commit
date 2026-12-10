@@ -30,7 +30,7 @@ const TESTI = {
   calendario: tr('Calendario', 'Calendar'),
   legVuoto: tr('Nessun commit', 'No commits'),
   legGiorno: tr('Commit al giorno', 'Commits per day'),
-  legTratto: tr('Festivo o giorno libero', 'Holiday or day off'),
+  legSegnato: tr('Festivo o giorno libero', 'Holiday or day off'),
   thCommit: tr('Commit (Roma)', 'Commit (Rome)'),
   thPush: tr('Push', 'Push'),
   chiudi: tr('Chiudi', 'Close'),
@@ -54,8 +54,8 @@ const TESTI = {
     'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
   p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi. Dei privati compare solo l\'ora, i pubblici hanno il link al commit. Un commit raccolto resta qui anche se sparisce dal repository.',
     'It covers all my repositories on GitHub and Codeberg, forks excluded. Private ones show only the time, public ones link to the commit. A collected commit stays here even if it disappears from the repository.'),
-  p4: tr('Ore di Roma. Festivi e giorni liberi sono tratteggiati. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
-    'Times are Rome time. Holidays and days off are hatched. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
+  p4: tr('Ore di Roma. Festivi e giorni liberi sono segnati con un punto. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. Holidays and days off are marked with a dot. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
   errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
@@ -237,26 +237,26 @@ function calendario() {
     const i = (Date.UTC(anno, m, 1) - Date.UTC(anno, 0, 1)) / 864e5;
     parti.push(`<span class="mese" style="grid-column: ${Math.floor((i + scarto) / 7) + 2} / span 4">${nomeMese.format(daChiave(k))}</span>`);
   }
-  [0, 2, 4].forEach(i => parti.push(`<span class="gs" style="grid-row: ${i + 2}">${nomeGiorno(i, 'short')}</span>`));
+  for (let i = 0; i < 7; i++) parti.push(nomiRiga(i + 2, nomeGiorno(i, 'short'), settimane + 2));
   for (let i = 0; i < giorni; i++) {
     const k = spostaGiorni(primo, i);
     const n = (perGiorno.get(k) || []).length;
     const classi = ['giorno', 'l' + gradino(n)];
-    if (['festivo', 'libero', 'parziale'].includes(tipo(k))) classi.push('tratto');
+    if (['festivo', 'libero', 'parziale'].includes(tipo(k))) classi.push('segnato');
     if (k > oggi) classi.push('futuro');
     const etichetta = etichettaGiorno(k);
     parti.push(`<button type="button" class="${classi.join(' ')}" data-g="${k}" style="grid-area: ${(i + scarto) % 7 + 2} / ${Math.floor((i + scarto) / 7) + 2}"`
       + ` title="${etichetta}" aria-label="${etichetta}" aria-pressed="${k === scelto}" tabindex="${k === scelto ? 0 : -1}"></button>`);
   }
   const cal = $('#cal');
-  cal.style.gridTemplateColumns = `2.6em repeat(${settimane}, minmax(var(--cella), 1fr))`;
+  cal.style.gridTemplateColumns = `2.6em repeat(${settimane}, minmax(var(--cella), 1fr)) 2.6em`;
   cal.innerHTML = parti.join('');
   if (!scelto) cal.querySelector('.giorno:not(.futuro)').tabIndex = 0;
 
   const intervalli = GRADINI.map((s, j) => (j < GRADINI.length - 1 ? (GRADINI[j + 1] - 1 > s ? `${s}-${GRADINI[j + 1] - 1}` : `${s}`) : `${s}+`));
   $('#legenda-cal').innerHTML = `<span><i class="campione l0"></i>${t('legVuoto')}</span>`
     + `<span>${t('legGiorno')}</span>` + intervalli.map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('')
-    + `<span><i class="campione l0 tratto"></i>${t('legTratto')}</span>`;
+    + `<span><i class="campione l0 segnato"></i>${t('legSegnato')}</span>`;
 }
 
 function scorriCalendario() {
@@ -282,7 +282,7 @@ function dettaglio() {
   const perOra = new Array(24).fill(0);
   lista.forEach(c => perOra[c.a.ora]++);
   const livello = n => GRADINI_ORA.filter(g => n >= g).length;
-  $('#giornata').innerHTML = `<span class="gs" style="grid-row: 1">${nomeGiorno(giornoSettimana(scelto), 'short')}</span>`
+  $('#giornata').innerHTML = nomiRiga(1, nomeGiorno(giornoSettimana(scelto), 'short'), 26)
     + perOra.map((n, h) => cellaOra(1, h, n, livello(n), `${fasciaOra(h)}, ${nCommit(n)}`)).join('')
     + etichetteOre(2);
 
@@ -307,6 +307,9 @@ const cellaOra = (riga, h, n, liv, testo) => `<span class="ora l${liv}" style="g
   + `title="${testo}" role="img" aria-label="${testo}">${n || ''}</span>`;
 const etichetteOre = riga => Array.from({ length: 24 }, (_, h) =>
   `<span class="h${h % 3 ? ' fitta' : ''}" style="grid-area: ${riga} / ${h + 2}">${h}</span>`).join('');
+// il nome del giorno ai due capi della riga, cosi' una cella lontana dal primo resta vicina al secondo
+const nomiRiga = (riga, nome, ultima) => `<span class="gs" style="grid-area: ${riga} / 1">${nome}</span>`
+  + `<span class="gs destra" style="grid-area: ${riga} / ${ultima}">${nome}</span>`;
 
 function pulsantiMesi() {
   const nome = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
@@ -332,7 +335,7 @@ function griglia() {
   const livello = n => (n ? confini.findIndex(c => n <= c) + 1 : 0);
   const parti = [];
   for (let g = 0; g < 7; g++) {
-    parti.push(`<span class="gs" style="grid-row: ${g + 1}">${nomeGiorno(g, 'short')}</span>`);
+    parti.push(nomiRiga(g + 1, nomeGiorno(g, 'short'), 26));
     for (let h = 0; h < 24; h++) {
       const n = conta[g][h];
       parti.push(cellaOra(g + 1, h, n, livello(n), `${nomeGiorno(g, 'long')}, ${fasciaOra(h)}, ${nCommit(n)}`));
@@ -386,6 +389,23 @@ $('#mesi').onclick = e => {
   griglia();
 };
 $('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
+// al passaggio del mouse riga e colonna della cella si evidenziano dietro le celle, fino ai nomi dei
+// giorni e al mese o all'ora: guidano l'occhio lungo righe lunghe
+function croce(box) {
+  const el = $(box);
+  const togli = () => el.querySelectorAll('.croce').forEach(x => x.remove());
+  el.addEventListener('mouseover', e => {
+    togli();
+    const c = e.target.closest('.giorno:not(.futuro), .ora, .gs');
+    if (!c) return;
+    let parti = `<span class="croce" style="grid-area: ${c.style.gridRowStart} / 1 / auto / -1"></span>`;
+    if (!c.classList.contains('gs')) parti += `<span class="croce" style="grid-area: 1 / ${c.style.gridColumnStart} / span 8"></span>`;
+    el.insertAdjacentHTML('afterbegin', parti);
+  });
+  el.addEventListener('mouseleave', togli);
+}
+croce('#cal');
+croce('#ore');
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
