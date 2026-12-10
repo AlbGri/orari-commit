@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-10T19:07:48Z",
+  "aggiornato": "2026-12-10T23:33:26Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00", "push": "2026-02-01T17:56:16Z"},
@@ -1000,6 +1000,7 @@
     {"repo": "orari-commit", "sha": "e09016e676536d2480c8eab341e64705cc542450", "autore": "2026-12-10T00:26:35+01:00", "push": "2026-12-09T23:33:03Z"},
     {"repo": "orari-commit", "sha": "b28a490a0a76ccd5e5fe47fef20e8cae93ccc090", "autore": "2026-12-10T00:28:28+01:00", "push": "2026-12-09T23:33:03Z"},
     {"repo": "orari-commit", "sha": "19334e4e48eb81aa2e7fb1949bb8d4de26cc856f", "autore": "2026-12-10T00:30:58+01:00", "push": "2026-12-09T23:33:03Z"},
-    {"repo": "orari-commit", "sha": "8179d8ef63548e86be38acd69d8260a4b494f77a", "autore": "2026-12-10T20:03:36+01:00", "push": "2026-12-10T19:05:30Z"}
+    {"repo": "orari-commit", "sha": "8179d8ef63548e86be38acd69d8260a4b494f77a", "autore": "2026-12-10T20:03:36+01:00", "push": "2026-12-10T19:05:30Z"},
+    {"repo": "orari-commit", "sha": "8c5ba4b7f5996f71d667f78ecfcef0382a7309a5", "autore": "2026-12-11T00:25:15+01:00", "push": "2026-12-10T23:32:07Z"}
   ]
 }
