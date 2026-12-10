@@ -13,8 +13,8 @@
 .cal .gs { padding-right: 6px; align-self: center; }
 .cal .gs.destra { padding: 0 0 0 6px; }
 /* riga e colonna sotto il mouse: dietro le celle, si vede negli spazi fra l'una e l'altra */
-.croce { pointer-events: none; margin: -1.5px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
-.ore .croce { margin: -1px; }
+.croce, .scelta { pointer-events: none; margin: -1.5px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
+.ore :is(.croce, .scelta) { margin: -1px; }
 
 .giorno, .ora, .campione { display: block; padding: 0; border: 1px solid var(--line); border-radius: 2px; background-color: var(--surface); }
 .giorno { aspect-ratio: 1; cursor: pointer; }
@@ -41,11 +41,7 @@
 .giorno-testa { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 10px; }
 #giorno h3 { margin: 0; }
 #chiudi { padding: 4px 9px; }
-#giorno .tabella { white-space: nowrap; }
-/* ore e nomi hanno la stessa lunghezza: allineati a sinistra si leggono in colonna */
-#giorno .tabella :is(th, td) { text-align: left; }
-#giorno .scorre { padding: 0; margin-top: 10px; }
-#giorno .gruppo th { padding-top: 10px; font-weight: 600; border-bottom-color: var(--muted); }
+#giorno-nota { margin: 4px 0 0; }
 
 /* pulsanti separati: piu' mesi si scelgono insieme, e sul telefono vanno a capo */
 .mesi { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
@@ -62,12 +58,23 @@
 /* ora centrata sotto la sua cella; flex perche' sul telefono il numero e' piu' largo della cella e deborda dai due lati */
 .ore .h { display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
 
+/* striscia del mese: nomi piu' larghi per il numero del giorno, righe piu' basse della griglia */
+.striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)) 4.3em; }
+.striscia .ora { height: 16px; }
+.striscia .gs { white-space: nowrap; }
+.striscia .gs.scelto { color: var(--ink); font-weight: 600; }
+.striscia .pausa { grid-column: 1; height: 3px; }
+/* festivi e giorni liberi: lo stesso punto del calendario, accanto al nome */
+.punto { display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle; border-radius: 50%; background-color: var(--ink); }
+.legenda .punto { margin: 0; }
+
 .come { margin-top: 8px; }
 
 @media (max-width: 760px) {
   .cal { --cella: 16px; }
   /* la griglia si vede tutta e basta il nome a sinistra; la colonna in piu' stringerebbe le celle */
   .ore { gap: 1px; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); }
+  .striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)); }
   .ore .destra { display: none; }
   /* celle troppo strette per il numero: resta al tocco */
   .ore .ora { font-size: 0; }

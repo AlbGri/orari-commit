@@ -30,13 +30,9 @@ const TESTI = {
   calendario: tr('Calendario', 'Calendar'),
   legVuoto: tr('Nessun commit', 'No commits'),
   legGiorno: tr('Commit al giorno', 'Commits per day'),
-  legSegnato: tr('Festivo o giorno libero', 'Holiday or day off'),
-  thCommit: tr('Commit (Roma)', 'Commit (Rome)'),
-  thPush: tr('Push', 'Push'),
+  legSegnato: tr('Giorno libero', 'Day off'),
   chiudi: tr('Chiudi', 'Close'),
-  thProgetto: tr('Progetto', 'Project'),
-  thVerifica: tr('Verifica', 'Check'),
-  privato: tr('privato', 'private'),
+  meseNota: tr('Commit per ora, giorno per giorno (Roma).', 'Commits per hour, day by day (Rome).'),
   nonRegistrato: tr('non registrato', 'not recorded'),
   festivo: tr('festivo', 'holiday'),
   libero: tr('giorno libero', 'day off'),
@@ -48,14 +44,14 @@ const TESTI = {
   tuttoAnno: tr('Tutto l\'anno', 'Whole year'),
   legOra: tr('Commit nell\'ora', 'Commits in the hour'),
   come: tr('Come leggere', 'How to read'),
-  p1: tr('Ogni commit ha due ore. La prima è quella in cui salvo il commit, presa dall\'orologio del computer su cui lavoro, e decide il giorno e l\'ora in cui compare nel calendario e nella griglia. La seconda è quella del push, quando il commit arriva su GitHub o Codeberg, che la registrano senza che io possa cambiarla. Il dettaglio del giorno le mostra entrambe.',
-    'Every commit has two times. The first is when I save the commit, taken from the clock of the computer I am working on, and it sets the day and hour where the commit appears in the calendar and the grid. The second is the push, when the commit reaches GitHub or Codeberg, which record it without my being able to change it. The day detail shows both.'),
+  p1: tr('Ogni commit ha due ore. La prima è quella in cui salvo il commit, presa dall\'orologio del computer su cui lavoro, e decide il giorno e l\'ora in cui compare nella pagina. La seconda è quella del push, quando il commit arriva su GitHub o Codeberg, che la registrano senza che io possa cambiarla. Si vede passando sopra un\'ora nel mese che si apre al clic su un giorno.',
+    'Every commit has two times. The first is when I save the commit, taken from the clock of the computer I am working on, and it sets the day and hour where the commit appears on the page. The second is the push, when the commit reaches GitHub or Codeberg, which record it without my being able to change it. It shows when you hover over an hour in the month that opens when you click a day.'),
   p2: tr('Un commit può raccogliere il lavoro di più giorni, quindi i numeri descrivono un\'abitudine e non hanno valore di prova.',
     'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
-  p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi. Dei privati compare solo l\'ora, i pubblici hanno il link al commit. Un commit raccolto resta qui anche se sparisce dal repository.',
-    'It covers all my repositories on GitHub and Codeberg, forks excluded. Private ones show only the time, public ones link to the commit. A collected commit stays here even if it disappears from the repository.'),
-  p4: tr('Ore di Roma. Festivi e giorni liberi sono segnati con un punto. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
-    'Times are Rome time. Holidays and days off are marked with a dot. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
+  p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi, e di ogni commit compaiono solo le ore, senza il progetto. Un commit raccolto resta qui anche se sparisce dal repository.',
+    'It covers all my repositories on GitHub and Codeberg, forks excluded, and each commit shows only its times, without the project. A collected commit stays here even if it disappears from the repository.'),
+  p4: tr('Ore di Roma. Un punto segna i festivi e i giorni liberi che cadono dal lunedì al venerdì. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
   errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
@@ -120,7 +116,6 @@ function festivi(anno) {
 let assenze = new Map();   // giorno -> fascia ("09:30-11:00") o null per il giorno intero
 let commit = [];           // ogni commit con le ore di Roma gia' calcolate
 let perGiorno = new Map(); // giorno -> commit di quel giorno
-let indirizzi = {};        // repo pubblico -> indirizzo
 let aggiornato = null;
 
 function leggiAssenze(testo) {
@@ -136,11 +131,14 @@ function leggiAssenze(testo) {
 }
 
 function tipo(k) {
+  // il weekend prima di tutto: un festivo o un giorno libero di sabato o domenica non toglie niente al lavoro
+  if (giornoSettimana(k) >= 5) return 'weekend';
   if (festivi(Number(k.slice(0, 4))).has(k)) return 'festivo';
   if (assenze.has(k)) return assenze.get(k) ? 'parziale' : 'libero';
-  return giornoSettimana(k) >= 5 ? 'weekend' : 'feriale';
+  return 'feriale';
 }
 const feriale = k => ['feriale', 'parziale'].includes(tipo(k));
+const segnato = k => ['festivo', 'libero', 'parziale'].includes(tipo(k));
 function tipoTesto(k) {
   const ti = tipo(k);
   if (ti === 'festivo') return t('festivo');
@@ -211,14 +209,17 @@ function numeri() {
   const scelti = commit.filter(c => c.a.giorno.startsWith(anno + '-') && (!soloFeriali || feriale(c.a.giorno)));
   const n = scelti.length;
   const g = new Set(scelti.map(c => c.a.giorno)).size;
-  const p = new Set(scelti.filter(c => c.repo).map(c => c.repo)).size;
   const b = x => `<b>${new Intl.NumberFormat(locale()).format(x)}</b>`;
   $('#sintesi').innerHTML = lingua === 'it'
-    ? `${anno}: ${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}, ${b(p)} ${p === 1 ? 'progetto pubblico' : 'progetti pubblici'}`
-    : `${anno}: ${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}, ${b(p)} public ${p === 1 ? 'project' : 'projects'}`;
+    ? `${anno}: ${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}`
+    : `${anno}: ${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
 }
 
 const gradino = n => GRADINI.filter(s => n >= s).length;
+const livelloOra = n => GRADINI_ORA.filter(s => n >= s).length;
+// testi della legenda per gradini fissi: [1, 3, 8, 16] -> 1-2, 3-7, 8-15, 16+
+const intervalli = gradini => gradini.map((s, j) =>
+  (j < gradini.length - 1 ? (gradini[j + 1] - 1 > s ? `${s}-${gradini[j + 1] - 1}` : `${s}`) : `${s}+`));
 
 function etichettaGiorno(k) {
   const n = (perGiorno.get(k) || []).length;
@@ -242,7 +243,7 @@ function calendario() {
     const k = spostaGiorni(primo, i);
     const n = (perGiorno.get(k) || []).length;
     const classi = ['giorno', 'l' + gradino(n)];
-    if (['festivo', 'libero', 'parziale'].includes(tipo(k))) classi.push('segnato');
+    if (segnato(k)) classi.push('segnato');
     if (k > oggi) classi.push('futuro');
     const etichetta = etichettaGiorno(k);
     parti.push(`<button type="button" class="${classi.join(' ')}" data-g="${k}" style="grid-area: ${(i + scarto) % 7 + 2} / ${Math.floor((i + scarto) / 7) + 2}"`
@@ -253,9 +254,8 @@ function calendario() {
   cal.innerHTML = parti.join('');
   if (!scelto) cal.querySelector('.giorno:not(.futuro)').tabIndex = 0;
 
-  const intervalli = GRADINI.map((s, j) => (j < GRADINI.length - 1 ? (GRADINI[j + 1] - 1 > s ? `${s}-${GRADINI[j + 1] - 1}` : `${s}`) : `${s}+`));
   $('#legenda-cal').innerHTML = `<span><i class="campione l0"></i>${t('legVuoto')}</span>`
-    + `<span>${t('legGiorno')}</span>` + intervalli.map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('')
+    + `<span>${t('legGiorno')}</span>` + intervalli(GRADINI).map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('')
     + `<span><i class="campione l0 segnato"></i>${t('legSegnato')}</span>`;
 }
 
@@ -267,40 +267,37 @@ function scorriCalendario() {
   if (b && scorre.scrollWidth > scorre.clientWidth) scorre.scrollLeft = b.offsetLeft - scorre.clientWidth / 2;
 }
 
-function dettaglio() {
-  // il dettaglio compare solo dopo il clic su un giorno
-  $('#giorno').hidden = !scelto;
-  if (!scelto) return;
-  const tabella = $('#giorno-tabella');
-  // ordine per istante: le ore salvate hanno fusi diversi ("Z", "+01:00"), il testo non si confronta
-  const lista = (perGiorno.get(scelto) || []).slice().sort((x, y) => new Date(x.autore) - new Date(y.autore));
-  $('#giorno-titolo').textContent = [dataLunga(scelto), tipoTesto(scelto)].filter(Boolean).join(', ');
-  $('#giorno-nota').textContent = lista.length ? nCommit(lista.length) : t('legVuoto');
-  tabella.hidden = !lista.length;
-  $('#giornata').hidden = !lista.length;
-
-  const perOra = new Array(24).fill(0);
-  lista.forEach(c => perOra[c.a.ora]++);
-  const livello = n => GRADINI_ORA.filter(g => n >= g).length;
-  $('#giornata').innerHTML = nomiRiga(1, nomeGiorno(giornoSettimana(scelto), 'short'), 26)
-    + perOra.map((n, h) => cellaOra(1, h, n, livello(n), `${fasciaOra(h)}, ${nCommit(n)}`)).join('')
-    + etichetteOre(2);
-
-  let oraGruppo = -1;
-  $('#giorno-righe').innerHTML = lista.map(c => {
-    const push = !c.p ? `<span class="tenue">${t('nonRegistrato')}</span>`
-      : c.p.giorno === c.a.giorno ? c.p.hhmm : `${dataBreve(c.p.giorno)}, ${c.p.hhmm}`;
-    const progetto = c.repo || `<span class="tenue">${t('privato')}</span>`;
-    const link = c.repo && c.sha && indirizzi[c.repo]
-      ? `<a href="${indirizzi[c.repo]}/commit/${c.sha}"><code>${c.sha.slice(0, 7)}</code></a>` : '';
-    const gruppo = c.a.ora === oraGruppo ? ''
-      : `<tr class="gruppo"><th colspan="4">${fasciaOra(c.a.ora)}, ${nCommit(perOra[c.a.ora])}</th></tr>`;
-    oraGruppo = c.a.ora;
-    return `${gruppo}<tr><td>${c.a.hhmm}</td><td>${push}</td><td>${progetto}</td><td>${link}</td></tr>`;
-  }).join('');
+// giorni del mese di k fino a oggi
+function giorniMese(k) {
+  const elenco = [];
+  for (let g = k.slice(0, 8) + '01'; g.slice(0, 7) === k.slice(0, 7) && g <= oggi; g = spostaGiorni(g, 1)) elenco.push(g);
+  return elenco;
 }
 
-// ---- Righe di ore: la griglia e la giornata del dettaglio usano le stesse celle
+function dettaglio() {
+  // il dettaglio compare solo dopo il clic su un giorno: tutto il suo mese, una riga di 24 ore per giorno
+  $('#giorno').hidden = !scelto;
+  if (!scelto) return;
+  const mese = new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(daChiave(scelto));
+  $('#giorno-titolo').textContent = mese[0].toUpperCase() + mese.slice(1);
+  const parti = [];
+  let riga = 1;
+  giorniMese(scelto).forEach(k => {
+    // un po' di spazio prima di ogni lunedi': le settimane si staccano
+    if (riga > 1 && giornoSettimana(k) === 0) parti.push(`<span class="pausa" style="grid-row: ${riga++}"></span>`);
+    if (k === scelto) parti.push(`<span class="scelta" style="grid-area: ${riga} / 1 / auto / -1"></span>`);
+    parti.push(nomiRiga(riga, nomeRigaMese(k), 26, k === scelto ? 'scelto' : '') + celleGiorno(k, riga));
+    riga++;
+  });
+  const box = $('#striscia');
+  box.innerHTML = parti.join('') + etichetteOre(riga);
+  box.dataset.righe = riga;
+  $('#legenda-giorno').innerHTML = `<span>${t('legOra')}</span>`
+    + intervalli(GRADINI_ORA).map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('')
+    + `<span><i class="punto"></i>${t('legSegnato')}</span>`;
+}
+
+// ---- Righe di ore: la griglia e la striscia del mese usano le stesse celle
 
 const fasciaOra = h => `${String(h).padStart(2, '0')}-${String(h + 1).padStart(2, '0')}`;
 const cellaOra = (riga, h, n, liv, testo) => `<span class="ora l${liv}" style="grid-area: ${riga} / ${h + 2}" `
@@ -308,8 +305,24 @@ const cellaOra = (riga, h, n, liv, testo) => `<span class="ora l${liv}" style="g
 const etichetteOre = riga => Array.from({ length: 24 }, (_, h) =>
   `<span class="h${h % 3 ? ' fitta' : ''}" style="grid-area: ${riga} / ${h + 2}">${h}</span>`).join('');
 // il nome del giorno ai due capi della riga, cosi' una cella lontana dal primo resta vicina al secondo
-const nomiRiga = (riga, nome, ultima) => `<span class="gs" style="grid-area: ${riga} / 1">${nome}</span>`
-  + `<span class="gs destra" style="grid-area: ${riga} / ${ultima}">${nome}</span>`;
+const nomiRiga = (riga, nome, ultima, classe = '') => `<span class="gs${classe && ' ' + classe}" style="grid-area: ${riga} / 1">${nome}</span>`
+  + `<span class="gs destra${classe && ' ' + classe}" style="grid-area: ${riga} / ${ultima}">${nome}</span>`;
+const unisci = v => (v.length > 1 ? `${v.slice(0, -1).join(', ')} ${lingua === 'it' ? 'e' : 'and'} ${v[v.length - 1]}` : v[0]);
+const nomeRigaMese = k => `${nomeGiorno(giornoSettimana(k), 'short')} ${daChiave(k).getUTCDate()}`
+  + (segnato(k) ? '<i class="punto"></i>' : '');
+
+// le 24 ore di un giorno; al passaggio del mouse anche le ore del push, il riscontro registrato dal server
+function celleGiorno(k, riga) {
+  const perOra = Array.from({ length: 24 }, () => []);
+  (perGiorno.get(k) || []).forEach(c => perOra[c.a.ora].push(c));
+  return perOra.map((lista, h) => {
+    const testo = [dataBreve(k), tipoTesto(k), fasciaOra(h), nCommit(lista.length)].filter(Boolean).join(', ');
+    // ordine per istante: le ore salvate hanno fusi diversi ("Z", "+01:00"), il testo non si confronta
+    const push = lista.slice().sort((x, y) => new Date(x.push || 0) - new Date(y.push || 0))
+      .map(c => (!c.p ? t('nonRegistrato') : c.p.giorno === k ? c.p.hhmm : `${dataBreve(c.p.giorno)} ${c.p.hhmm}`));
+    return cellaOra(riga, h, lista.length, livelloOra(lista.length), lista.length ? `${testo}; push ${unisci([...new Set(push)])}` : testo);
+  }).join('');
+}
 
 function pulsantiMesi() {
   const nome = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
@@ -399,13 +412,16 @@ function croce(box) {
     const c = e.target.closest('.giorno:not(.futuro), .ora, .gs');
     if (!c) return;
     let parti = `<span class="croce" style="grid-area: ${c.style.gridRowStart} / 1 / auto / -1"></span>`;
-    if (!c.classList.contains('gs')) parti += `<span class="croce" style="grid-area: 1 / ${c.style.gridColumnStart} / span 8"></span>`;
+    if (!c.classList.contains('gs')) {
+      parti += `<span class="croce" style="grid-area: 1 / ${c.style.gridColumnStart} / span ${el.dataset.righe}"></span>`;
+    }
     el.insertAdjacentHTML('afterbegin', parti);
   });
   el.addEventListener('mouseleave', togli);
 }
 croce('#cal');
 croce('#ore');
+croce('#striscia');
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
@@ -464,7 +480,6 @@ async function scarica(indirizzo, comeTesto) {
 }
 Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true)]).then(([dati, testoAssenze]) => {
   assenze = leggiAssenze(testoAssenze);
-  indirizzi = dati.repo;
   aggiornato = dati.aggiornato;
   commit = dati.commit.map(c => ({ ...c, a: roma(new Date(c.autore)), p: c.push ? roma(new Date(c.push)) : null }));
   perGiorno = new Map();

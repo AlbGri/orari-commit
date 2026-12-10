@@ -6,17 +6,17 @@ Misura l'ora in cui nasce un commit. Il lavoro fatto prima, a leggere o a provar
 
 ## Cosa mostra
 
-- Una riga con i commit dell'anno, i giorni con commit e i progetti pubblici
+- Una riga con i commit dell'anno e i giorni con commit
 - L'interruttore "Solo giorni feriali", che toglie da numeri e griglia i weekend, i festivi e i giorni liberi
 - La griglia giorno della settimana per ora, con il filtro dei mesi
-- Il calendario dell'anno, con un colore per il numero di commit del giorno e un punto sui festivi e sui giorni liberi
-- Al clic su un giorno, una riga con i commit di ogni ora e sotto ogni commit, raggruppato per ora, con l'ora dell'autore, l'ora del push, il progetto e il link al commit se il repository è pubblico. Un secondo clic sul giorno o "Chiudi" lo richiude
+- Il calendario dell'anno, con un colore per il numero di commit del giorno e un punto sui festivi e sui giorni liberi dal lunedì al venerdì
+- Al clic su un giorno, il suo mese con una riga di 24 ore per ogni giorno; passando sopra un'ora compaiono i commit e l'ora del push. Un secondo clic sul giorno o "Chiudi" lo richiude
 
 Le ore sono quelle di Roma. La pagina è in italiano e in inglese.
 
 ## Dati
 
-Ogni notte una GitHub Action clona i miei repository su GitHub e Codeberg, fork esclusi, e raccoglie i commit di tutti i rami dal 2026. Per ogni commit salva l'ora dell'autore e l'ora del primo push che lo contiene, registrata dal server e quindi indipendente dal mio computer. Dei repository pubblici salva anche lo sha, che serve per il link. Dei privati salva solo le due ore.
+Ogni notte una GitHub Action clona i miei repository su GitHub e Codeberg, fork esclusi, e raccoglie i commit di tutti i rami dal 2026. Per ogni commit salva l'ora dell'autore e l'ora del primo push che lo contiene, registrata dal server e quindi indipendente dal mio computer. Dei repository pubblici salva anche lo sha, che evita di contare due volte un commit presente su più rami. Dei privati salva solo le due ore.
 
 `dati/commit.json` cresce soltanto, e un commit raccolto resta anche se sparisce dal repository. I giorni liberi stanno in `config/assenze.txt`, con la sola data. I festivi li calcola la pagina.
 

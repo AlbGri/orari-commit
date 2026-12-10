@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-11
+- Al clic su un giorno si apre tutto il suo mese, una riga di 24 ore per ogni giorno; passando sopra un'ora compaiono i commit e l'ora del push
+- La pagina non mostra più il nome dei progetti né il link ai commit, e la riga dei numeri non conta più i progetti pubblici
+- Il punto segna solo i festivi e i giorni liberi dal lunedì al venerdì, e nella legenda si chiama "Giorno libero"
+
 ## 2026-12-10
 - Nel calendario festivi e giorni liberi hanno un punto al centro al posto del tratteggio, che ne schiariva il colore
 - Calendario e griglia hanno il nome di tutti i giorni della settimana, a sinistra e a destra; al passaggio del mouse riga e colonna della cella si evidenziano
