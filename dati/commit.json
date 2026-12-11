@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-10T23:33:26Z",
+  "aggiornato": "2026-12-11T18:37:18Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00", "push": "2026-02-01T17:56:16Z"},
