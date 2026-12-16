@@ -1,4 +1,4 @@
-"""Raccoglie ora di autore e ora di push dei commit di AlbGri e le aggiunge a dati/commit.json.
+"""Raccoglie i commit di AlbGri, con l'ora di autore, e li aggiunge a dati/commit.json.
 
 Variabili d'ambiente:
     GITHUB_TOKEN: token per i repo pubblici di GitHub (facoltativo, alza il limite delle API).
@@ -25,7 +25,6 @@ PRIVATI = ["factotum"]
 CODEBERG = ["AlbGri/pages"]
 # Mezzanotte del 1/1/2026 a Roma, che d'inverno e' UTC+1
 INIZIO = datetime(2025, 12, 31, 23, 0, tzinfo=timezone.utc)
-SHA_NULLO = "0" * 40
 
 log = logging.getLogger("raccogli")
 
@@ -82,62 +81,11 @@ def repo_github() -> list[tuple[str, str, str | None, bool]]:
     return elenco
 
 
-def push_github(nome: str, token: str | None) -> list[tuple[datetime, str | None, str]]:
-    """Legge lo storico dei push di un repo GitHub dal 2026.
-
-    Returns:
-        Tuple (ora del push, sha di partenza o None, sha di arrivo).
-    """
-    push = []
-    url = f"https://api.github.com/repos/{UTENTE_GITHUB}/{nome}/activity?per_page=100"
-    while url:
-        pagina, url = leggi_json(url, token)
-        for evento in pagina:
-            momento = utc(evento["timestamp"])
-            if momento < INIZIO:
-                return push
-            if evento["activity_type"] != "branch_deletion":
-                prima = None if evento["before"] == SHA_NULLO else evento["before"]
-                push.append((momento, prima, evento["after"]))
-    return push
-
-
-def push_codeberg(percorso: str) -> list[tuple[datetime, str | None, str]]:
-    """Legge lo storico dei push di un repo Codeberg dal 2026.
-
-    Il feed elenca al massimo 5 commit per push, quindi conta solo l'intervallo
-    prima...dopo di CompareURL, o il commit di testa per un ramo nuovo.
-
-    Returns:
-        Tuple (ora del push, sha di partenza o None, sha di arrivo).
-    """
-    push = []
-    numero = 1
-    while True:
-        url = f"https://codeberg.org/api/v1/repos/{percorso}/activities/feeds?limit=50&page={numero}"
-        pagina, _ = leggi_json(url)
-        if not pagina:
-            return push
-        for evento in pagina:
-            momento = utc(evento["created"])
-            if momento < INIZIO:
-                return push
-            if evento["op_type"] != "commit_repo":
-                continue
-            contenuto = json.loads(evento["content"])
-            intervallo = re.search(r"/compare/(\w+)\.\.\.(\w+)$", contenuto.get("CompareURL") or "")
-            if intervallo:
-                push.append((momento, intervallo.group(1), intervallo.group(2)))
-            elif contenuto.get("HeadCommit"):
-                push.append((momento, None, contenuto["HeadCommit"]["Sha1"]))
-        numero += 1
-
-
-def git(cartella: Path, *argomenti: str, verifica: bool = True) -> subprocess.CompletedProcess:
+def git(cartella: Path, *argomenti: str) -> subprocess.CompletedProcess:
     """Esegue git nella cartella data e ne restituisce l'esito."""
     return subprocess.run(
         ["git", "-C", str(cartella), *argomenti],
-        capture_output=True, text=True, encoding="utf-8", check=verifica,
+        capture_output=True, text=True, encoding="utf-8", check=True,
     )
 
 
@@ -176,30 +124,11 @@ def commit_del_repo(cartella: Path, autori: set[str]) -> dict[str, str]:
     return trovati
 
 
-def ore_di_push(cartella: Path, push: list[tuple[datetime, str | None, str]]) -> dict[str, datetime]:
-    """Assegna a ogni commit l'ora del primo push che lo contiene.
-
-    Returns:
-        Dizionario sha -> ora del push.
-    """
-    assegnate: dict[str, datetime] = {}
-    for momento, prima, dopo in sorted(push):
-        argomenti = ["rev-list", dopo] + ([f"^{prima}"] if prima else [])
-        esito = git(cartella, *argomenti, verifica=False)
-        # Un push sparito con un force push non e' piu' nel clone
-        if esito.returncode != 0:
-            esito = git(cartella, "rev-list", dopo, verifica=False)
-        for sha in esito.stdout.split():
-            assegnate.setdefault(sha, momento)
-    return assegnate
-
-
 def raccogli_repo(
     nome: str,
     url: str,
     token: str | None,
     privato: bool,
-    push: list[tuple[datetime, str | None, str]],
     autori: set[str],
 ) -> list[dict]:
     """Clona un repo e restituisce i suoi commit nel formato di dati/commit.json."""
@@ -207,37 +136,27 @@ def raccogli_repo(
         cartella = Path(temporanea) / "repo.git"
         clona(url, token, cartella)
         commit = commit_del_repo(cartella, autori)
-        ore = ore_di_push(cartella, push)
     voci = []
     for sha, autore in commit.items():
         voce = {"repo": None} if privato else {"repo": nome, "sha": sha}
         voce["autore"] = autore
-        voce["push"] = testo_utc(ore[sha]) if sha in ore else None
         voci.append(voce)
-    senza_push = sum(1 for voce in voci if voce["push"] is None)
-    log.info("%s: %d commit, %d senza ora di push", nome, len(voci), senza_push)
+    log.info("%s: %d commit", nome, len(voci))
     return voci
 
 
 def chiave(voce: dict) -> tuple:
-    """Identifica un commit: repo e sha se pubblico, ore di autore e di push se privato."""
+    """Identifica un commit: repo e sha se pubblico, ora di autore al secondo se privato."""
     if voce["repo"]:
         return (voce["repo"], voce["sha"])
-    return (None, voce["autore"], voce["push"])
+    return (None, voce["autore"])
 
 
 def unisci(vecchi: list[dict], nuovi: list[dict]) -> list[dict]:
-    """Aggiunge i commit nuovi a quelli salvati, senza togliere nulla.
-
-    Un commit gia' salvato senza ora di push la prende se ora c'e'.
-    """
+    """Aggiunge i commit nuovi a quelli salvati, senza togliere nulla."""
     tutti = {chiave(voce): voce for voce in vecchi}
     for voce in nuovi:
-        salvata = tutti.get(chiave(voce))
-        if salvata is None:
-            tutti[chiave(voce)] = voce
-        elif salvata["push"] is None:
-            salvata["push"] = voce["push"]
+        tutti.setdefault(chiave(voce), voce)
     return sorted(tutti.values(), key=lambda voce: utc(voce["autore"]))
 
 
@@ -266,14 +185,13 @@ def main() -> None:
     indirizzi = dict(salvati["repo"])
     nuovi = []
     for nome, url, token, privato in repo_github():
-        push = push_github(nome, token)
-        nuovi += raccogli_repo(nome, url, token, privato, push, autori)
+        nuovi += raccogli_repo(nome, url, token, privato, autori)
         if not privato:
             indirizzi[nome] = f"https://github.com/{UTENTE_GITHUB}/{nome}"
     for percorso in CODEBERG:
         nome = percorso.split("/")[1]
         url = f"https://codeberg.org/{percorso}.git"
-        nuovi += raccogli_repo(nome, url, None, False, push_codeberg(percorso), autori)
+        nuovi += raccogli_repo(nome, url, None, False, autori)
         indirizzi[nome] = f"https://codeberg.org/{percorso}"
     commit = unisci(salvati["commit"], nuovi)
     usati = {voce["repo"] for voce in commit if voce["repo"]}

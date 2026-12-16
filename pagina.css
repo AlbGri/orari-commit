@@ -68,6 +68,10 @@
 .punto { display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle; border-radius: 50%; background-color: var(--ink); }
 .legenda .punto { margin: 0; }
 
+/* sul telefono: la cella toccata e il fumetto con il suo testo */
+.ora.toccata { position: relative; z-index: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+.punta.fumetto { z-index: 2; max-width: calc(100vw - 32px); white-space: normal; }
+
 .come { margin-top: 8px; }
 
 @media (max-width: 760px) {

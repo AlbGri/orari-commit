@@ -33,7 +33,6 @@ const TESTI = {
   legSegnato: tr('Giorno libero', 'Day off'),
   chiudi: tr('Chiudi', 'Close'),
   meseNota: tr('Commit per ora, giorno per giorno (Roma).', 'Commits per hour, day by day (Rome).'),
-  nonRegistrato: tr('non registrato', 'not recorded'),
   festivo: tr('festivo', 'holiday'),
   libero: tr('giorno libero', 'day off'),
   liberoOre: tr('libero', 'time off'),
@@ -44,8 +43,8 @@ const TESTI = {
   tuttoAnno: tr('Tutto l\'anno', 'Whole year'),
   legOra: tr('Commit nell\'ora', 'Commits in the hour'),
   come: tr('Come leggere', 'How to read'),
-  p1: tr('Ogni commit ha due ore. La prima è quella in cui salvo il commit, presa dall\'orologio del computer su cui lavoro, e decide il giorno e l\'ora in cui compare nella pagina. La seconda è quella del push, quando il commit arriva su GitHub o Codeberg, che la registrano senza che io possa cambiarla. Si vede passando sopra un\'ora nel mese che si apre al clic su un giorno.',
-    'Every commit has two times. The first is when I save the commit, taken from the clock of the computer I am working on, and it sets the day and hour where the commit appears on the page. The second is the push, when the commit reaches GitHub or Codeberg, which record it without my being able to change it. It shows when you hover over an hour in the month that opens when you click a day.'),
+  p1: tr('Ogni commit compare nel giorno e nell\'ora in cui l\'ho salvato, presi dall\'orologio del computer su cui lavoro.',
+    'Each commit appears on the day and at the hour I saved it, taken from the clock of the computer I work on.'),
   p2: tr('Un commit può raccogliere il lavoro di più giorni, quindi i numeri descrivono un\'abitudine e non hanno valore di prova.',
     'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
   p3: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi, e di ogni commit compaiono solo le ore, senza il progetto. Un commit raccolto resta qui anche se sparisce dal repository.',
@@ -307,21 +306,15 @@ const etichetteOre = riga => Array.from({ length: 24 }, (_, h) =>
 // il nome del giorno ai due capi della riga, cosi' una cella lontana dal primo resta vicina al secondo
 const nomiRiga = (riga, nome, ultima, classe = '') => `<span class="gs${classe && ' ' + classe}" style="grid-area: ${riga} / 1">${nome}</span>`
   + `<span class="gs destra${classe && ' ' + classe}" style="grid-area: ${riga} / ${ultima}">${nome}</span>`;
-const unisci = v => (v.length > 1 ? `${v.slice(0, -1).join(', ')} ${lingua === 'it' ? 'e' : 'and'} ${v[v.length - 1]}` : v[0]);
 const nomeRigaMese = k => `${nomeGiorno(giornoSettimana(k), 'short')} ${daChiave(k).getUTCDate()}`
   + (segnato(k) ? '<i class="punto"></i>' : '');
 
-// le 24 ore di un giorno; al passaggio del mouse anche le ore del push, il riscontro registrato dal server
+// le 24 ore di un giorno
 function celleGiorno(k, riga) {
-  const perOra = Array.from({ length: 24 }, () => []);
-  (perGiorno.get(k) || []).forEach(c => perOra[c.a.ora].push(c));
-  return perOra.map((lista, h) => {
-    const testo = [dataBreve(k), tipoTesto(k), fasciaOra(h), nCommit(lista.length)].filter(Boolean).join(', ');
-    // ordine per istante: le ore salvate hanno fusi diversi ("Z", "+01:00"), il testo non si confronta
-    const push = lista.slice().sort((x, y) => new Date(x.push || 0) - new Date(y.push || 0))
-      .map(c => (!c.p ? t('nonRegistrato') : c.p.giorno === k ? c.p.hhmm : `${dataBreve(c.p.giorno)} ${c.p.hhmm}`));
-    return cellaOra(riga, h, lista.length, livelloOra(lista.length), lista.length ? `${testo}; push ${unisci([...new Set(push)])}` : testo);
-  }).join('');
+  const perOra = new Array(24).fill(0);
+  (perGiorno.get(k) || []).forEach(c => perOra[c.a.ora]++);
+  return perOra.map((n, h) => cellaOra(riga, h, n, livelloOra(n),
+    [dataBreve(k), tipoTesto(k), fasciaOra(h), nCommit(n)].filter(Boolean).join(', '))).join('');
 }
 
 function pulsantiMesi() {
@@ -422,6 +415,32 @@ function croce(box) {
 croce('#cal');
 croce('#ore');
 croce('#striscia');
+
+// sul telefono il title non compare: al tocco il testo della cella va in un fumetto sopra di essa,
+// che resta finche' non si tocca altrove; un secondo tocco sulla cella lo chiude
+const senzaMouse = matchMedia('(hover: none)');
+function chiudiFumetto() {
+  document.querySelector('.fumetto')?.remove();
+  document.querySelector('.toccata')?.classList.remove('toccata');
+}
+document.addEventListener('click', e => {
+  if (!senzaMouse.matches) return;
+  const cella = e.target.closest('#ore .ora, #striscia .ora');
+  const stessa = cella?.classList.contains('toccata');
+  chiudiFumetto();
+  if (!cella || stessa) return;
+  cella.classList.add('toccata');
+  const punta = document.createElement('span');
+  punta.className = 'punta fumetto';
+  punta.textContent = cella.title;
+  document.body.append(punta);
+  const r = cella.getBoundingClientRect();
+  const margine = 16;
+  const x = Math.min(Math.max(margine, r.left + r.width / 2 - punta.offsetWidth / 2),
+    document.documentElement.clientWidth - margine - punta.offsetWidth);
+  punta.style.left = `${x + scrollX}px`;
+  punta.style.top = `${r.top + scrollY - punta.offsetHeight - 6}px`;
+});
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
@@ -481,7 +500,7 @@ async function scarica(indirizzo, comeTesto) {
 Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true)]).then(([dati, testoAssenze]) => {
   assenze = leggiAssenze(testoAssenze);
   aggiornato = dati.aggiornato;
-  commit = dati.commit.map(c => ({ ...c, a: roma(new Date(c.autore)), p: c.push ? roma(new Date(c.push)) : null }));
+  commit = dati.commit.map(c => ({ ...c, a: roma(new Date(c.autore)) }));
   perGiorno = new Map();
   commit.forEach(c => {
     if (!perGiorno.has(c.a.giorno)) perGiorno.set(c.a.giorno, []);

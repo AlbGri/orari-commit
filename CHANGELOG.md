@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-16
+- Sul telefono, toccando un'ora della griglia o del mese, il numero di commit compare in un fumetto sopra la cella
+- La pagina non mostra più l'ora del push e la raccolta non la salva più: pubblicata da me insieme al resto, non aggiungeva un riscontro
+
 ## 2026-12-11
 - Al clic su un giorno si apre tutto il suo mese, una riga di 24 ore per ogni giorno; passando sopra un'ora compaiono i commit e l'ora del push
 - La pagina non mostra più il nome dei progetti né il link ai commit, e la riga dei numeri non conta più i progetti pubblici
