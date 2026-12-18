@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-19
+- La pagina si apre sugli ultimi 12 mesi, così a gennaio non riparte da vuota. Dal 2027 si può scegliere anche un singolo anno
+- Nella griglia i mesi futuri non compaiono più e quelli senza commit non si possono scegliere
+
 ## 2026-12-18
 - La griglia mostra la percentuale dei giorni con almeno un commit in quell'ora, al posto dei commit sommati, così una giornata con molti commit non pesa più delle altre
 - Nella griglia un'ora con un giorno solo di commit resta al primo colore della legenda

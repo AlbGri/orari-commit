@@ -27,7 +27,8 @@ const TESTI = {
     'The times I commit to my personal projects since 1 January 2026, collected every night from GitHub and Codeberg.'),
   comeLink: tr('Come leggere i dati', 'How to read the data'),
   feriali: tr('Solo giorni feriali', 'Weekdays only'),
-  anni: tr('Anno', 'Year'),
+  anni: tr('Periodo', 'Period'),
+  ultimi: tr('Ultimi 12 mesi', 'Last 12 months'),
   calendario: tr('Calendario', 'Calendar'),
   vuoto: tr('nessun commit', 'no commits'),
   legGiorno: tr('Commit al giorno', 'Commits per day'),
@@ -46,7 +47,7 @@ const TESTI = {
   legQuota: tr('Giorni con commit nell\'ora', 'Days with a commit in the hour'),
   legRaro: tr('meno del 10% o un giorno solo', 'under 10% or a single day'),
   mesi: tr('Mesi', 'Months'),
-  tuttoAnno: tr('Tutto l\'anno', 'Whole year'),
+  tuttiMesi: tr('Tutti i mesi', 'All months'),
   legOra: tr('Commit nell\'ora', 'Commits in the hour'),
   come: tr('Come leggere', 'How to read'),
   p1: tr('Ogni commit compare nel giorno e nell\'ora in cui l\'ho salvato, presi dall\'orologio del computer su cui lavoro.',
@@ -159,10 +160,10 @@ function tipoTesto(k) {
 // ---- Stato
 
 const oggi = roma(new Date()).giorno;
-let anno = Number(oggi.slice(0, 4));
+let anno = null; // null = ultimi 12 mesi, cosi' a gennaio la pagina non riparte vuota
 let soloFeriali = false;
 let scelto = null;
-let mesi = new Set(); // mesi scelti per la griglia, 0 = gennaio; vuoto = tutto l'anno
+let mesi = new Set(); // mesi scelti per la griglia, "AAAA-MM"; vuoto = tutti quelli del periodo
 
 // ---- Disegno
 
@@ -199,23 +200,43 @@ function aspettoTema() {
   });
 }
 
+// ---- Periodo: gli ultimi 12 mesi, quello in corso compreso, o un anno
+
+// mesi "AAAA-MM" del periodo, dal primo all'ultimo giorno per cui ci sono dati
+function mesiPeriodo(primo, ultimo) {
+  const a = anno || Number(oggi.slice(0, 4));
+  const m = anno ? 0 : Number(oggi.slice(5, 7)) - 12;
+  return Array.from({ length: 12 }, (_, i) => chiave(new Date(Date.UTC(a, m + i, 1, 12))).slice(0, 7))
+    .filter(k => k >= primo.slice(0, 7) && k <= ultimo.slice(0, 7));
+}
+const nelPeriodo = k => mesiPeriodo(PRIMO, oggi).includes(k.slice(0, 7));
+// con un anno solo i 12 mesi sono quell'anno: niente pulsanti, e il suo nome sta davanti ai numeri
+const unAnno = oggi.startsWith(`${INIZIO}-`);
+const davanti = unAnno ? `${INIZIO}: ` : '';
+// nome del mese i dell'elenco; con mesi di due anni diversi l'anno sta sul primo e su ogni gennaio
+function nomeMese(elenco, i, forma) {
+  const conAnno = elenco[0].slice(0, 4) !== elenco[elenco.length - 1].slice(0, 4) && (!i || elenco[i].endsWith('-01'));
+  return new Intl.DateTimeFormat(locale(), { month: forma, ...(conAnno && { year: 'numeric' }), timeZone: 'UTC' })
+    .format(daChiave(`${elenco[i]}-01`));
+}
+
 function anni() {
-  const fine = Math.max(Number(oggi.slice(0, 4)), INIZIO);
-  const elenco = [];
-  for (let a = INIZIO; a <= fine; a++) elenco.push(a);
+  const elenco = [''];
+  for (let a = Number(oggi.slice(0, 4)); a >= INIZIO; a--) elenco.push(a);
   const box = $('#anni');
-  box.hidden = elenco.length < 2;
-  box.innerHTML = elenco.map(a => `<button type="button" class="btn" data-anno="${a}" aria-pressed="${a === anno}">${a}</button>`).join('');
+  box.hidden = unAnno;
+  box.innerHTML = elenco.map(a =>
+    `<button type="button" class="btn" data-anno="${a}" aria-pressed="${(a || null) === anno}">${a || t('ultimi')}</button>`).join('');
 }
 
 function numeri() {
-  const giorni = [...perGiorno.keys()].filter(k => k.startsWith(anno + '-') && (!soloFeriali || feriale(k)));
+  const giorni = [...perGiorno.keys()].filter(k => nelPeriodo(k) && (!soloFeriali || feriale(k)));
   const n = giorni.reduce((s, k) => s + commitDel(k), 0);
   const g = giorni.length;
   const b = x => `<b>${new Intl.NumberFormat(locale()).format(x)}</b>`;
   $('#sintesi').innerHTML = lingua === 'it'
-    ? `${anno}: ${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}`
-    : `${anno}: ${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
+    ? `${davanti}${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}`
+    : `${davanti}${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
 }
 
 const livello = (n, gradini) => gradini.filter(s => n >= s).length;
@@ -237,10 +258,9 @@ function giorniMese(k) {
   return elenco;
 }
 
-// l'anno a mesi, come un calendario da muro. I mesi futuri o prima dei dati non ci sono; quelli
+// il periodo a mesi, come un calendario da muro. I mesi futuri o prima dei dati non ci sono; quelli
 // senza attivita' stanno in una riga, perche' un salto da marzo a settembre passerebbe inosservato
 function disegnaCalendario(primo, cella, vuoto) {
-  const nomeMese = new Intl.DateTimeFormat(locale(), { month: 'long', timeZone: 'UTC' });
   const iniziali = Array.from({ length: 7 }, (_, i) => `<span class="gs">${nomeGiorno(i, 'narrow')}</span>`).join('');
   const parti = [];
   let fermi = [];
@@ -250,21 +270,20 @@ function disegnaCalendario(primo, cella, vuoto) {
     parti.push(`<p class="tenue fermi">${estremi}: ${vuoto}</p>`);
     fermi = [];
   };
-  for (let m = 1; m <= 12; m++) {
-    const giorni = giorniMese(`${anno}-${due(m)}-01`).filter(k => k >= primo);
-    if (!giorni.length) continue;
-    const nome = maiuscola(nomeMese.format(daChiave(giorni[0])));
+  mesiPeriodo(primo, oggi).forEach((mese, i, elenco) => {
+    const giorni = giorniMese(`${mese}-01`).filter(k => k >= primo);
+    const nome = maiuscola(nomeMese(elenco, i, 'long'));
     const celle = giorni.map(cella);
-    if (celle.every(c => !c.gradino)) { fermi.push(nome); continue; }
+    if (celle.every(c => !c.gradino)) { fermi.push(nome); return; }
     scriviFermi();
     parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}`
-      + giorni.map((k, i) => {
-        const c = celle[i];
+      + giorni.map((k, j) => {
+        const c = celle[j];
         return `<button type="button" class="giorno l${c.gradino}${segnato(k) ? ' segnato' : ''}" data-g="${k}" `
           + `style="grid-column: ${giornoSettimana(k) + 1}" title="${c.testo}" aria-label="${c.testo}" `
           + `aria-pressed="${k === scelto}" tabindex="-1">${c.numero || ''}</button>`;
       }).join('') + '</div>');
-  }
+  });
   scriviFermi();
   const cal = $('#cal');
   cal.innerHTML = parti.join('');
@@ -339,24 +358,23 @@ function inPermesso(k, h) {
 const celleGiorno = (k, riga, cella) => Array.from({ length: 24 }, (_, h) =>
   cellaOra(riga, h, cella(k, h), inPermesso(k, h) ? ' permesso' : '')).join('');
 
-function pulsantiMesi() {
-  const nome = new Intl.DateTimeFormat(locale(), { month: 'short', timeZone: 'UTC' });
-  const ultimo = anno < Number(oggi.slice(0, 4)) ? 11 : Number(oggi.slice(5, 7)) - 1;
+// solo i mesi con dati; quelli senza attivita' restano ma spenti, perche' la griglia sarebbe vuota
+function pulsantiMesi(attivita = perGiorno, primo = PRIMO, ultimo = aggiornato.giorno) {
+  const elenco = mesiPeriodo(primo, ultimo);
+  const attivi = new Set([...attivita.keys()].map(k => k.slice(0, 7)));
+  mesi = new Set([...mesi].filter(m => elenco.includes(m) && attivi.has(m)));
   const box = $('#mesi');
+  box.hidden = elenco.length < 2;
   box.setAttribute('aria-label', t('mesi'));
-  box.innerHTML = `<button type="button" class="btn" data-mese="tutti" aria-pressed="${!mesi.size}">${t('tuttoAnno')}</button>`
-    + Array.from({ length: 12 }, (_, m) => `<button type="button" class="btn" data-mese="${m}" aria-pressed="${mesi.has(m)}"`
-      + `${m > ultimo ? ' disabled' : ''}>${nome.format(new Date(Date.UTC(anno, m, 1, 12)))}</button>`).join('');
+  box.innerHTML = `<button type="button" class="btn" data-mese="tutti" aria-pressed="${!mesi.size}">${t('tuttiMesi')}</button>`
+    + elenco.map((m, i) => `<button type="button" class="btn" data-mese="${m}" aria-pressed="${mesi.has(m)}"`
+      + `${attivi.has(m) ? '' : ' disabled'}>${nomeMese(elenco, i, 'short')}</button>`).join('');
 }
 
-// giorni dell'anno e dei mesi scelti, dal primo all'ultimo per cui ci sono dati
+// giorni del periodo e dei mesi scelti, dal primo all'ultimo per cui ci sono dati
 function giorniPeriodo(primo, ultimo) {
-  const elenco = [];
-  const capodanno = `${anno}-01-01`;
-  for (let k = primo > capodanno ? primo : capodanno; k <= ultimo && k.startsWith(anno + '-'); k = spostaGiorni(k, 1)) {
-    if (!mesi.size || mesi.has(Number(k.slice(5, 7)) - 1)) elenco.push(k);
-  }
-  return elenco;
+  return mesiPeriodo(primo, ultimo).filter(m => !mesi.size || mesi.has(m))
+    .flatMap(m => giorniMese(`${m}-01`)).filter(k => k >= primo && k <= ultimo);
 }
 function suSettimane(giorni) {
   const n = giorni && Math.max(1, Math.round(giorni / 7));
@@ -443,15 +461,15 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', aspettoTem
 $('#lingua').onclick = () => { lingua = lingua === 'it' ? 'en' : 'it'; salva(CHIAVE_LINGUA, lingua); tutto(); };
 // il rimando dell'introduzione apre "Come leggere", che parte chiuso
 $('.rimando').onclick = () => { $('#come-leggere').open = true; };
-// clic su un mese: lo aggiunge o lo toglie; "Tutto l'anno" azzera la scelta
+// clic su un mese: lo aggiunge o lo toglie; "Tutti i mesi" azzera la scelta
 $('#mesi').onclick = e => {
   const b = e.target.closest('[data-mese]');
   if (!b) return;
   const m = b.dataset.mese;
   if (m === 'tutti') mesi.clear();
-  else if (!mesi.delete(Number(m))) mesi.add(Number(m));
+  else if (!mesi.delete(m)) mesi.add(m);
   $('#mesi').querySelectorAll('[data-mese]').forEach(x => x.setAttribute('aria-pressed',
-    x.dataset.mese === 'tutti' ? !mesi.size : mesi.has(Number(x.dataset.mese))));
+    x.dataset.mese === 'tutti' ? !mesi.size : mesi.has(x.dataset.mese)));
   griglia();
 };
 $('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
@@ -503,7 +521,7 @@ document.addEventListener('click', e => {
 $('#anni').onclick = e => {
   const b = e.target.closest('[data-anno]');
   if (!b) return;
-  anno = Number(b.dataset.anno);
+  anno = Number(b.dataset.anno) || null;
   scelto = null;
   mesi.clear();
   tutto();
