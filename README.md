@@ -8,9 +8,9 @@ Misura l'ora in cui nasce un commit. Il lavoro fatto prima, a leggere o a provar
 
 - Una riga con i commit dell'anno e i giorni con commit
 - L'interruttore "Solo giorni feriali", che toglie da numeri e griglia i weekend, i festivi e i giorni liberi
-- La griglia giorno della settimana per ora, con il filtro dei mesi
-- Il calendario dell'anno, con un colore per il numero di commit del giorno e un punto sui festivi e sui giorni liberi dal lunedì al venerdì
-- Al clic su un giorno, il suo mese con una riga di 24 ore per ogni giorno; passando sopra un'ora, o toccandola sul telefono, compare il numero di commit. Un secondo clic sul giorno o "Chiudi" lo richiude
+- La griglia giorno della settimana per ora, con la percentuale dei giorni che hanno almeno un commit in quell'ora e il filtro dei mesi
+- Il calendario dell'anno diviso per mesi, con il numero di commit in ogni casella e un punto sui festivi e sui giorni liberi dal lunedì al venerdì
+- Al clic su un giorno, il suo mese con una riga di 24 ore per ogni giorno e il numero di commit di ogni ora, che sul telefono compare al tocco. Un secondo clic sul giorno o "Chiudi" lo richiude
 
 Le ore sono quelle di Roma. La pagina è in italiano e in inglese.
 

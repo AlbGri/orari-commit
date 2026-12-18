@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-18
+- La griglia mostra la percentuale dei giorni con almeno un commit in quell'ora, al posto dei commit sommati, così una giornata con molti commit non pesa più delle altre
+- Nella griglia un'ora con un giorno solo di commit resta al primo colore della legenda
+- Il calendario è diviso per mesi, con il numero di commit in ogni casella, e sul telefono si vede senza scorrere di lato. I mesi senza commit stanno in una riga
+- Il mese che si apre al clic ha il numero di commit nelle celle e una linea sotto le ore libere, e la pagina ci scorre da sola
+- Sul telefono la griglia ha i giorni in colonna e le ore in riga, con il numero in ogni cella
+- I gradini di colore sono cinque in tutti i riquadri
+
 ## 2026-12-16
 - Sul telefono, toccando un'ora della griglia o del mese, il numero di commit compare in un fumetto sopra la cella
 - La pagina non mostra più l'ora del push e la raccolta non la salva più: pubblicata da me insieme al resto, non aggiungeva un riscontro

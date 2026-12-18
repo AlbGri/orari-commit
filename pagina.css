@@ -4,34 +4,37 @@
 .comandi { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .interruttore { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
 
-/* calendario e tabelle larghe scorrono di lato; il margine lascia spazio all'anello del focus */
-.scorre { overflow-x: auto; padding: 3px 3px 6px; }
-/* calendario largo quanto la colonna; sul telefono non scende sotto --cella e scorre */
-.cal { --cella: 13px; display: grid; grid-template-rows: auto; gap: 3px; width: 100%; min-width: max-content;
-  font-size: .85rem; line-height: 1; color: var(--muted); }
-.cal .mese { grid-row: 1; padding-bottom: 3px; white-space: nowrap; }
-.cal .gs { padding-right: 6px; align-self: center; }
-.cal .gs.destra { padding: 0 0 0 6px; }
+/* calendario a mesi, quattro per riga; i mesi senza attivita' in una riga sola, larga quanto la colonna */
+.cal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 22px; align-items: start; margin-top: 8px; }
+.mese { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
+.mese .nome { grid-column: 1 / -1; font-size: .92rem; font-weight: 700; }
+.mese .gs { font-size: .75rem; line-height: 1.5; text-align: center; color: var(--muted); }
+.fermi { grid-column: 1 / -1; margin: 0; }
 /* riga e colonna sotto il mouse: dietro le celle, si vede negli spazi fra l'una e l'altra */
-.croce, .scelta { pointer-events: none; margin: -1.5px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
-.ore :is(.croce, .scelta) { margin: -1px; }
+.croce, .scelta { pointer-events: none; margin: -1px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
 
-.giorno, .ora, .campione { display: block; padding: 0; border: 1px solid var(--line); border-radius: 2px; background-color: var(--surface); }
-.giorno { aspect-ratio: 1; cursor: pointer; }
+/* --segno: numero, punto e linea di una cella; scuro sui gradini chiari, chiaro su quelli scuri, e nel
+   tema scuro la scala si inverte e cosi' anche lui */
+.giorno, .ora, .campione { --segno: var(--ink); display: flex; align-items: center; justify-content: center; padding: 0;
+  border: 1px solid var(--line); border-radius: 2px; background-color: var(--surface); color: var(--segno);
+  font: .75rem/1 var(--sans); font-variant-numeric: tabular-nums; overflow: hidden; }
+.l4, .l5 { --segno: var(--surface); }
+/* quadrata finche' la colonna e' stretta, poi bassa: su uno schermo largo il calendario resta compatto */
+.giorno { width: 100%; aspect-ratio: 1; max-height: 34px; cursor: pointer; }
 .giorno:hover { border-color: var(--ink); }
-.giorno.futuro { visibility: hidden; }
 .giorno[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
-/* gradini della scala sequenziale: il primo passo, troppo vicino al vuoto, resta fuori */
-.l1 { background-color: var(--seq2); }
-.l2 { background-color: var(--seq3); }
-.l3 { background-color: var(--seq4); }
-.l4 { background-color: var(--seq5); }
-/* festivi e giorni liberi: un punto al centro, che lascia intero il colore; disegnato con un
-   gradiente perche' la regola di sicurezza della pagina non carica immagini. Il colore segue i
-   numeri della griglia: scuro sui gradini chiari, chiaro su quelli scuri */
-.segnato { --colore-segno: var(--ink); background-image: radial-gradient(circle, var(--colore-segno) 0 1.8px, transparent 2.3px); }
-.segnato.l0 { --colore-segno: var(--muted); }
-.segnato.l3, .segnato.l4 { --colore-segno: var(--surface); }
+/* cinque gradini della scala sequenziale, uguali in griglia, calendario e striscia del mese */
+.l1 { background-color: var(--seq1); }
+.l2 { background-color: var(--seq2); }
+.l3 { background-color: var(--seq3); }
+.l4 { background-color: var(--seq4); }
+.l5 { background-color: var(--seq5); }
+/* festivi e giorni liberi: un punto nell'angolo, che lascia liberi colore e numero; disegnato con un
+   gradiente perche' la regola di sicurezza della pagina non carica immagini */
+.segnato { --angolo: 5px; background-image: radial-gradient(circle at calc(100% - var(--angolo)) var(--angolo), var(--segno) 0 1.8px, transparent 2.3px); }
+.segnato.l0 { --segno: var(--muted); }
+/* ore di un permesso nella striscia del mese */
+.permesso { box-shadow: inset 0 -2px 0 var(--segno); }
 
 .legenda { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: center; margin-top: 6px; font-size: .88rem; color: var(--muted); }
 .legenda span { display: inline-flex; gap: 5px; align-items: center; }
@@ -49,18 +52,15 @@
 .ore { display: grid; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)) 2.6em; gap: 2px; margin-top: 6px;
   font-size: .85rem; line-height: 1; color: var(--muted); }
 /* righe basse: larga quanto il calendario, la griglia resta compatta */
-.ore .ora { display: flex; align-items: center; justify-content: center; height: 20px; overflow: hidden;
-  font-size: .75rem; font-variant-numeric: tabular-nums; color: var(--ink); }
-/* sui gradini scuri il numero prende il colore del fondo; nel tema scuro la scala si inverte e cosi' anche il numero */
-.ore .ora.l3, .ore .ora.l4 { color: var(--surface); }
-.ore .gs { align-self: center; }
-.ore .gs.destra { padding-left: 4px; }
+.ora { grid-area: var(--g) / var(--h); height: 20px; }
+.ore .gs { grid-area: var(--g) / 1; align-self: center; }
+.ore .gs.destra { grid-column: 26; padding-left: 4px; }
 /* ora centrata sotto la sua cella; flex perche' sul telefono il numero e' piu' largo della cella e deborda dai due lati */
-.ore .h { display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
+.ore .h { grid-area: var(--g) / var(--h); display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
 
 /* striscia del mese: nomi piu' larghi per il numero del giorno, righe piu' basse della griglia */
 .striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)) 4.3em; }
-.striscia .ora { height: 16px; }
+.striscia .ora { height: 18px; }
 .striscia .gs { white-space: nowrap; }
 .striscia .gs.scelto { color: var(--ink); font-weight: 600; }
 .striscia .pausa { grid-column: 1; height: 3px; }
@@ -75,12 +75,16 @@
 .come { margin-top: 8px; }
 
 @media (max-width: 760px) {
-  .cal { --cella: 16px; }
-  /* la griglia si vede tutta e basta il nome a sinistra; la colonna in piu' stringerebbe le celle */
-  .ore { gap: 1px; grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)); }
-  .striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)); }
-  .ore .destra { display: none; }
-  /* celle troppo strette per il numero: resta al tocco */
-  .ore .ora { font-size: 0; }
-  .ore .h.fitta { visibility: hidden; }
+  .cal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .segnato { --angolo: 3px; }
+  .ore .gs.destra { display: none; }
+  /* griglia girata, giorni in colonna e ore in riga, perche' il numero stia nella cella */
+  #ore { grid-template-columns: 1.6em repeat(7, minmax(0, 1fr)); }
+  #ore .ora { grid-area: var(--h) / calc(var(--g) + 1); height: 22px; }
+  #ore .gs { grid-area: 1 / calc(var(--g) + 1); justify-self: center; padding-bottom: 3px; }
+  #ore .h { grid-area: var(--h) / 1; align-items: center; justify-content: flex-start; padding: 0; }
+  /* nella striscia del mese le celle sono troppo strette per il numero: resta al tocco */
+  .striscia { gap: 1px; grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)); }
+  .striscia .ora { font-size: 0; }
+  .striscia .h.fitta { visibility: hidden; }
 }
