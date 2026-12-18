@@ -282,13 +282,13 @@ function calendario() {
   legenda('#legenda-cal', t('legGiorno'), intervalli(GRADINI), legSegnato());
 }
 
-// il mese del giorno scelto, una riga di 24 ore per giorno
+// il mese del giorno scelto, una riga di 24 ore per giorno; le ore sopra e sotto, perche' le righe sono tante
 function disegnaMese(cella) {
-  const parti = [];
-  let riga = 1;
+  const parti = [etichetteOre(1, ' alto')];
+  let riga = 2;
   giorniMese(scelto).forEach(k => {
     // un po' di spazio prima di ogni lunedi': le settimane si staccano
-    if (riga > 1 && giornoSettimana(k) === 0) parti.push(`<span class="pausa" style="grid-row: ${riga++}"></span>`);
+    if (riga > 2 && giornoSettimana(k) === 0) parti.push(`<span class="pausa" style="grid-row: ${riga++}"></span>`);
     if (k === scelto) parti.push(`<span class="scelta" style="grid-area: ${riga} / 1 / auto / -1"></span>`);
     parti.push(nomiRiga(riga, nomeRigaMese(k), k === scelto ? 'scelto' : '') + celleGiorno(k, riga, cella));
     riga++;
@@ -322,8 +322,8 @@ function dettaglio() {
 const fasciaOra = h => `${due(h)}-${due(h + 1)}`;
 const cellaOra = (riga, h, c, classe = '') => `<span class="ora l${c.gradino}${classe}" style="--g: ${riga}; --h: ${h + 2}" `
   + `title="${c.testo}" role="img" aria-label="${c.testo}">${c.numero || ''}</span>`;
-const etichetteOre = riga => Array.from({ length: 24 }, (_, h) =>
-  `<span class="h${h % 3 ? ' fitta' : ''}" style="--g: ${riga}; --h: ${h + 2}">${h}</span>`).join('');
+const etichetteOre = (riga, classe = '') => Array.from({ length: 24 }, (_, h) =>
+  `<span class="h${h % 3 ? ' fitta' : ''}${classe}" style="--g: ${riga}; --h: ${h + 2}">${h}</span>`).join('');
 // il nome del giorno ai due capi della riga, cosi' una cella lontana dal primo resta vicina al secondo
 const nomiRiga = (riga, nome, classe = '') => ['', ' destra'].map(lato =>
   `<span class="gs${lato}${classe && ' ' + classe}" style="--g: ${riga}">${nome}</span>`).join('');

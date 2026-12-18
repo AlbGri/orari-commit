@@ -62,6 +62,7 @@
 .striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)) 4.3em; }
 .striscia .ora { height: 18px; }
 .striscia .gs { white-space: nowrap; }
+.striscia .alto { padding: 0 0 3px; }
 .striscia .gs.scelto { color: var(--ink); font-weight: 600; }
 .striscia .pausa { grid-column: 1; height: 3px; }
 /* festivi e giorni liberi: lo stesso punto del calendario, accanto al nome */
