@@ -25,8 +25,15 @@ PRIVATI = ["factotum"]
 CODEBERG = ["AlbGri/pages"]
 # Mezzanotte del 1/1/2026 a Roma, che d'inverno e' UTC+1
 INIZIO = datetime(2025, 12, 31, 23, 0, tzinfo=timezone.utc)
+# un clone dura pochi secondi, ma a volte il server smette di rispondere: meglio riprovare che aspettarlo
+SECONDI_CLONE = 60
+TENTATIVI_CLONE = 3
 
 log = logging.getLogger("raccogli")
+
+
+class CloneFallito(Exception):
+    """Nessun tentativo di clonare un repo e' riuscito."""
 
 
 def leggi_json(url: str, token: str | None = None) -> tuple[object, str | None]:
@@ -89,11 +96,17 @@ def git(cartella: Path, *argomenti: str) -> subprocess.CompletedProcess:
     )
 
 
-def clona(url: str, token: str | None, cartella: Path) -> None:
+def clona(url: str, token: str | None, destinazione: Path) -> Path:
     """Clona solo la storia di tutti i rami, senza il contenuto dei file.
 
     Il token passa da variabili d'ambiente di git, cosi' non compare nella riga di comando
     ne' nei messaggi d'errore.
+
+    Returns:
+        La cartella del clone, dentro destinazione.
+
+    Raises:
+        CloneFallito: se nessun tentativo e' riuscito.
     """
     ambiente = dict(os.environ, GIT_TERMINAL_PROMPT="0")
     if token:
@@ -103,10 +116,21 @@ def clona(url: str, token: str | None, cartella: Path) -> None:
             GIT_CONFIG_KEY_0="http.extraHeader",
             GIT_CONFIG_VALUE_0=f"Authorization: Basic {credenziali}",
         )
-    subprocess.run(
-        ["git", "clone", "--bare", "--quiet", "--filter=blob:none", url, str(cartella)],
-        env=ambiente, capture_output=True, text=True, check=True,
-    )
+    for tentativo in range(1, TENTATIVI_CLONE + 1):
+        # una cartella per tentativo: un git interrotto lascia la sua a meta'
+        cartella = destinazione / f"{tentativo}.git"
+        try:
+            subprocess.run(
+                ["git", "clone", "--bare", "--quiet", "--filter=blob:none", url, str(cartella)],
+                env=ambiente, capture_output=True, text=True, check=True, timeout=SECONDI_CLONE,
+            )
+            return cartella
+        except subprocess.TimeoutExpired:
+            motivo = f"nessuna risposta in {SECONDI_CLONE} secondi"
+        except subprocess.CalledProcessError as errore:
+            motivo = errore.stderr.strip()
+        log.warning("%s: tentativo %d di %d fallito, %s", url, tentativo, TENTATIVI_CLONE, motivo)
+    raise CloneFallito(url)
 
 
 def commit_del_repo(cartella: Path, autori: set[str]) -> dict[str, str]:
@@ -133,9 +157,7 @@ def raccogli_repo(
 ) -> list[dict]:
     """Clona un repo e restituisce i suoi commit nel formato di dati/commit.json."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as temporanea:
-        cartella = Path(temporanea) / "repo.git"
-        clona(url, token, cartella)
-        commit = commit_del_repo(cartella, autori)
+        commit = commit_del_repo(clona(url, token, Path(temporanea)), autori)
     voci = []
     for sha, autore in commit.items():
         voce = {"repo": None} if privato else {"repo": nome, "sha": sha}
@@ -191,7 +213,12 @@ def main() -> None:
     for percorso in CODEBERG:
         nome = percorso.split("/")[1]
         url = f"https://codeberg.org/{percorso}.git"
-        nuovi += raccogli_repo(nome, url, None, False, autori)
+        try:
+            nuovi += raccogli_repo(nome, url, None, False, autori)
+        except CloneFallito:
+            # Codeberg fermo non blocca i commit di GitHub: i suoi nuovi entrano la volta dopo
+            log.warning("%s: saltato, restano i commit gia' salvati", nome)
+            continue
         indirizzi[nome] = f"https://codeberg.org/{percorso}"
     commit = unisci(salvati["commit"], nuovi)
     usati = {voce["repo"] for voce in commit if voce["repo"]}
