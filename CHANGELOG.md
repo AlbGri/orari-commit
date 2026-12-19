@@ -1,6 +1,10 @@
 # Changelog
 
 ## 2026-12-19
+- La pagina si chiama "Orari dei miei progetti" e accanto ai commit ha due misure nuove, le ore con Claude dall'8 novembre e i messaggi che gli scrivo dal 16 novembre. Un selettore cambia numeri, griglia, calendario e mese
+- In fondo c'è la sezione "Progetti", con il totale e i mesi di ogni progetto. Tornano quindi i nomi, tolti l'11 dicembre, e quelli che non nomino hanno un numero
+- Con ore e messaggi la griglia dice due cose, il numero quanto e il colore quanto spesso
+- Ore e messaggi si aggiornano una volta a settimana, e la pagina scrive fino a che giorno arrivano
 - La pagina si apre sugli ultimi 12 mesi, così a gennaio non riparte da vuota. Dal 2027 si può scegliere anche un singolo anno
 - Nella griglia i mesi futuri non compaiono più e quelli senza commit non si possono scegliere
 

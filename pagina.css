@@ -1,5 +1,6 @@
 /* Stili propri della pagina; i valori comuni vengono da stile/stile-comune.css */
 .intro { margin-bottom: 10px; }
+#spiega { margin: 6px 0 8px; }
 .sintesi { margin: 0; }
 .comandi { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
 .interruttore { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
@@ -29,6 +30,16 @@
 .l3 { background-color: var(--seq3); }
 .l4 { background-color: var(--seq4); }
 .l5 { background-color: var(--seq5); }
+/* la scala blu dei commit passa all'arancione delle ore o al viola dei messaggi: i gradini bassi vanno verso
+   il fondo, gli ultimi due verso l'inchiostro, cosi' segue il tema e i numeri si leggono */
+.misura-ore { --misura: var(--s2); }
+.misura-messaggi { --misura: var(--s3); }
+:is(.misura-ore, .misura-messaggi) main {
+  --seq1: color-mix(in srgb, var(--misura) 22%, var(--surface));
+  --seq2: color-mix(in srgb, var(--misura) 42%, var(--surface));
+  --seq3: color-mix(in srgb, var(--misura) 62%, var(--surface));
+  --seq4: color-mix(in srgb, var(--misura) 84%, var(--ink));
+  --seq5: color-mix(in srgb, var(--misura) 52%, var(--ink)); }
 /* festivi e giorni liberi: un punto nell'angolo, che lascia liberi colore e numero; disegnato con un
    gradiente perche' la regola di sicurezza della pagina non carica immagini */
 .segnato { --angolo: 5px; background-image: radial-gradient(circle at calc(100% - var(--angolo)) var(--angolo), var(--segno) 0 1.8px, transparent 2.3px); }
@@ -57,6 +68,12 @@
 .ore .gs.destra { grid-column: 26; padding-left: 4px; }
 /* ora centrata sotto la sua cella; flex perche' sul telefono il numero e' piu' largo della cella e deborda dai due lati */
 .ore .h { grid-area: var(--g) / var(--h); display: flex; justify-content: center; padding-top: 3px; white-space: nowrap; }
+/* con ore e messaggi la media del giorno a fine riga, in colonna sotto quella di sopra */
+:is(.misura-ore, .misura-messaggi) #ore { grid-template-columns: 2.6em repeat(24, minmax(0, 1fr)) 9.5em; }
+:is(.misura-ore, .misura-messaggi) #ore .destra { display: flex; gap: 8px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.media { display: flex; gap: 8px; color: var(--ink); }
+.media .su { color: var(--muted); }
+.nome-media { display: none; }
 
 /* striscia del mese: nomi piu' larghi per il numero del giorno, righe piu' basse della griglia */
 .striscia { grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)) 4.3em; }
@@ -69,15 +86,34 @@
 .punto { display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle; border-radius: 50%; background-color: var(--ink); }
 .legenda .punto { margin: 0; }
 
+/* progetti per mese: righe e celle della griglia, con i nomi larghi quanto serve; totali senza riquadro */
+.pesi { gap: 3px; grid-template-columns: max-content 4.2em repeat(var(--mesi), minmax(0, 3.6em)); font-size: 1rem; }
+.pesi .ora { height: 22px; }
+.pesi .gs { padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; color: var(--ink); }
+.pesi .h { padding: 0 0 3px; font-size: .88rem; }
+.pesi .nome-corto { display: none; }
+.pesi :is(.intero, .fondo) { border: 0; background: none; font-weight: 700; }
+.pesi .intero { font-size: .95rem; }
+/* filetto fra i progetti e le somme */
+.pesi .ora.primo { height: 26px; }
+.pesi .primo { border-top: 1px solid var(--muted); border-radius: 0; }
+.pesi .gs.primo { align-self: stretch; line-height: 25px; }
+
 /* sul telefono: la cella toccata e il fumetto con il suo testo */
 .ora.toccata { position: relative; z-index: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
 .punta.fumetto { z-index: 2; max-width: calc(100vw - 32px); white-space: normal; }
 
 .come { margin-top: 8px; }
 
+/* tre cifre o un decimale in una casella di 20 px */
+@media (max-width: 900px) {
+  :is(.misura-ore, .misura-messaggi) .giorno { font-size: .66rem; }
+}
 @media (max-width: 760px) {
   .cal { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
   .segnato { --angolo: 3px; }
+  /* tre cifre anche nelle caselle dei telefoni stretti */
+  .misura-messaggi .giorno { font-size: min(.66rem, 2.6vw); }
   .ore .gs.destra { display: none; }
   /* griglia girata, giorni in colonna e ore in riga, perche' il numero stia nella cella */
   #ore { grid-template-columns: 1.6em repeat(7, minmax(0, 1fr)); }
@@ -88,4 +124,18 @@
   .striscia { gap: 1px; grid-template-columns: 4.3em repeat(24, minmax(0, 1fr)); }
   .striscia .ora { font-size: 0; }
   .striscia .h.fitta { visibility: hidden; }
+  /* media del giorno sotto la sua colonna, che il nome ce l'ha gia' in cima */
+  :is(.misura-ore, .misura-messaggi) #ore { grid-template-columns: 2.9em repeat(7, minmax(0, 1fr)); }
+  :is(.misura-ore, .misura-messaggi) #ore .destra { grid-area: 26 / calc(var(--g) + 1); padding: 4px 0 0; font-size: 0; }
+  .media { flex-direction: column; gap: 4px; align-items: center; font-size: .75rem; }
+  .nome-media { display: block; grid-area: 26 / 1; padding-top: 4px; }
+  /* con piu' di 6 mesi le caselle dei progetti sono troppo strette per il numero: resta al tocco, tranne il totale */
+  .pesi { gap: 2px; grid-template-columns: minmax(8.2em, max-content) 3.4em repeat(var(--mesi), minmax(0, 3.6em)); font-size: .85rem; }
+  .pesi.fitti { grid-template-columns: minmax(0, 8.2em) 3em repeat(var(--mesi), minmax(0, 1fr)); }
+  .pesi .ora { height: 20px; }
+  .pesi .gs { padding-right: 4px; }
+  .pesi .intero { font-size: .85rem; }
+  .pesi.fitti .ora:not(.intero) { font-size: 0; }
+  .pesi .nome-lungo { display: none; }
+  .pesi .nome-corto { display: inline; }
 }

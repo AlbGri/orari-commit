@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Orari dei commit</title>
+  <title>Orari dei miei progetti</title>
   <meta name="robots" content="noindex">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f6fa">
@@ -16,7 +16,7 @@
 </head>
 <body>
   <header class="barra">
-    <h1 class="marchio" data-t="titolo">Orari dei commit</h1>
+    <h1 class="marchio" data-t="titolo">Orari dei miei progetti</h1>
     <span class="aggiornato" id="aggiornato"></span>
     <span class="controlli">
       <button type="button" class="btn lingua" id="lingua" aria-label="Read in English"><span class="et">EN</span></button>
@@ -27,6 +27,9 @@
   <div class="pagina unica">
     <main>
       <p class="intro"><span data-t="intro"></span> <a class="rimando" href="#come-leggere" data-t="comeLink"></a></p>
+
+      <div class="segmenti" id="misura" role="group" hidden></div>
+      <p class="tenue" id="spiega"></p>
 
       <div class="comandi">
         <div class="segmenti" id="anni" role="group" hidden></div>
@@ -55,18 +58,25 @@
           <h3 id="giorno-titolo"></h3>
           <button type="button" class="btn" id="chiudi" data-t="chiudi"></button>
         </div>
-        <p class="tenue" id="giorno-nota" data-t="meseNota"></p>
+        <p class="tenue" id="giorno-nota"></p>
         <div class="ore striscia" id="striscia"></div>
         <div class="legenda" id="legenda-giorno"></div>
       </section>
 
+      <section id="progetti" aria-labelledby="titolo-progetti" hidden>
+        <h2 id="titolo-progetti" data-t="progetti"></h2>
+        <p class="tenue" id="progetti-nota"></p>
+        <div class="ore pesi" id="pesi"></div>
+        <div class="legenda" id="legenda-progetti"></div>
+      </section>
+
       <details class="piega come" id="come-leggere">
         <summary data-t="come"></summary>
-        <p data-t="p1"></p>
-        <p data-t="p2"></p>
-        <p data-t="p3"></p>
-        <p data-t="p4"></p>
-        <p data-t="p5"></p>
+        <p data-come></p>
+        <p data-come></p>
+        <p data-come></p>
+        <p data-come></p>
+        <p data-t="comeComune"></p>
       </details>
 
       <footer class="piede">

@@ -8,11 +8,11 @@ const PRIMO = `${INIZIO}-01-01`; // inizio della raccolta
 const CHIAVE_LINGUA = 'orari-commit/lang';
 const CHIAVE_TEMA = 'orari-commit/tema';
 const COLORE_BARRA = { chiaro: '#f4f6fa', scuro: '#232025' }; // stile:consentito, i meta theme-color non leggono le variabili
+// repo con un nome diverso dal progetto; null e' il repo privato, che compare con un numero
+const REPO = { ro: 'ragnarok', pages: 'albgri-sito', null: '576' };
 // cinque gradini di colore in ogni riquadro, fissi, cosi' mesi e anni si confrontano; il primo e'
-// sempre "raro o poco" e un valore pari alla soglia sale al gradino
-const GRADINI = [1, 3, 6, 11, 21];        // calendario, commit al giorno
-const GRADINI_ORA = [1, 2, 3, 5, 8];      // striscia del mese, commit nell'ora
-const GRADINI_QUOTA = [1, 10, 25, 50, 75]; // griglia, % dei giorni con commit in quell'ora
+// sempre "raro o poco" e un valore pari alla soglia sale al gradino. Gli altri stanno in MISURE
+const GRADINI_QUOTA = [1, 10, 25, 50, 75]; // griglia, % dei giorni con attivita' in quell'ora
 
 const leggi = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const salva = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* archivio del browser non disponibile */ } };
@@ -22,44 +22,40 @@ let tema = document.documentElement.dataset.tema || null;
 
 const tr = (it, en) => ({ it, en });
 const TESTI = {
-  titolo: tr('Orari dei commit', 'Commit times'),
-  intro: tr('Le ore in cui faccio commit nei miei progetti personali, dal 1° gennaio 2026, raccolte ogni notte da GitHub e Codeberg.',
-    'The times I commit to my personal projects since 1 January 2026, collected every night from GitHub and Codeberg.'),
+  titolo: tr('Orari dei miei progetti', 'My project times'),
+  intro: tr('Quando mi dedico ai miei progetti personali, misurato in tre modi. Il codice lo scrivo con Claude, un\'intelligenza artificiale a cui chiedo per iscritto cosa fare.',
+    'When I spend time on my personal projects, measured in three ways. I write the code with Claude, an artificial intelligence that I tell in writing what to do.'),
   comeLink: tr('Come leggere i dati', 'How to read the data'),
+  misura: tr('Cosa misurare', 'What to measure'),
   feriali: tr('Solo giorni feriali', 'Weekdays only'),
   anni: tr('Periodo', 'Period'),
   ultimi: tr('Ultimi 12 mesi', 'Last 12 months'),
   calendario: tr('Calendario', 'Calendar'),
-  vuoto: tr('nessun commit', 'no commits'),
-  legGiorno: tr('Commit al giorno', 'Commits per day'),
   legSegnato: tr('Giorno libero', 'Day off'),
   legPermesso: tr('Ore libere', 'Hours off'),
   chiudi: tr('Chiudi', 'Close'),
-  meseNota: tr('Commit per ora, giorno per giorno (Roma).', 'Commits per hour, day by day (Rome).'),
+  giornoPerGiorno: tr('giorno per giorno (Roma)', 'day by day (Rome)'),
   festivo: tr('festivo', 'holiday'),
   libero: tr('giorno libero', 'day off'),
   liberoOre: tr('libero', 'time off'),
   griglia: tr('Giorno e ora', 'Day and hour'),
-  grigliaNota: tr('Percentuale dei giorni con almeno un commit, per giorno della settimana e ora (Roma)',
-    'Percentage of days with at least one commit, by weekday and hour (Rome)'),
+  perOra: tr('per giorno della settimana e ora (Roma)', 'by weekday and hour (Rome)'),
   in: tr('in', 'on'),
   su: tr('su', 'out of'),
-  legQuota: tr('Giorni con commit nell\'ora', 'Days with a commit in the hour'),
+  media: tr('media', 'mean'),
+  inMedia: tr('in media', 'on average'),
   legRaro: tr('meno del 10% o un giorno solo', 'under 10% or a single day'),
   mesi: tr('Mesi', 'Months'),
   tuttiMesi: tr('Tutti i mesi', 'All months'),
-  legOra: tr('Commit nell\'ora', 'Commits in the hour'),
+  progetti: tr('Progetti', 'Projects'),
+  progetto: tr('progetto', 'project'),
+  interoPeriodo: tr('intero periodo', 'whole period'),
+  totale: tr('totale', 'total'),
+  somma: tr('somma', 'sum'),
+  effettive: tr('ore effettive', 'actual hours'),
   come: tr('Come leggere', 'How to read'),
-  p1: tr('Ogni commit compare nel giorno e nell\'ora in cui l\'ho salvato, presi dall\'orologio del computer su cui lavoro.',
-    'Each commit appears on the day and at the hour I saved it, taken from the clock of the computer I work on.'),
-  p2: tr('Un commit può raccogliere il lavoro di più giorni, quindi i numeri descrivono un\'abitudine e non hanno valore di prova.',
-    'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
-  p3: tr('Nella griglia ogni numero è una percentuale di giorni. Un 20 la domenica alle 15 vuol dire che una domenica su cinque, nei mesi scelti, ha almeno un commit fra le 15 e le 16. Più commit nella stessa ora contano una volta sola. Se il giorno con commit è uno solo, il colore resta il primo della legenda, perché in un mese un lunedì su quattro fa già 25%. Nel calendario e nel mese il numero è quello dei commit.',
-    'Each number in the grid is a percentage of days. A 20 on Sunday at 15 means that one Sunday in five, in the chosen months, has at least one commit between 15:00 and 16:00. Several commits in the same hour count once. If only one day has commits, the colour stays the first in the legend, because in a single month one Monday in four already makes 25%. In the calendar and the month view the number is the count of commits.'),
-  p4: tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi, e di ogni commit compaiono solo le ore, senza il progetto. Un commit raccolto resta qui anche se sparisce dal repository.',
-    'It covers all my repositories on GitHub and Codeberg, forks excluded, and each commit shows only its times, without the project. A collected commit stays here even if it disappears from the repository.'),
-  p5: tr('Ore di Roma. Un punto segna i festivi e i giorni liberi che cadono dal lunedì al venerdì. "Solo giorni feriali" toglie da numeri e griglia i weekend, i festivi e i giorni liberi interi.',
-    'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the numbers and the grid.'),
+  comeComune: tr('Ore di Roma. Un punto segna i festivi e i giorni liberi che cadono dal lunedì al venerdì. "Solo giorni feriali" toglie da numeri, griglia e progetti i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the numbers, the grid and the projects.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
   errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
@@ -68,7 +64,136 @@ const t = chiave => TESTI[chiave][lingua];
 const maiuscola = s => s[0].toUpperCase() + s.slice(1);
 const due = n => String(n).padStart(2, '0');
 const locale = () => (lingua === 'it' ? 'it-IT' : 'en-GB');
-const nCommit = n => (lingua === 'en' && n !== 1 ? `${n} commits` : `${n} commit`);
+const somma = valori => (valori || []).reduce((s, x) => s + x, 0);
+
+// ---- Le tre misure: testi, gradini e come si scrivono i valori. Il colore segue il numero scritto.
+// I dati li aggiungono caricaCommit e caricaOre:
+//   attivita: giorno -> 24 valori, commit o minuti o messaggi; progetti: nome o numero -> giorno -> totale
+//   primo e ultimo: giorni da disegnare; primoProgetti: primo giorno diviso per progetto
+//   fine: giorno e ora di Roma dell'ultima raccolta
+
+const cifra = (x, min = 0, max = min) => new Intl.NumberFormat(locale(), { minimumFractionDigits: min, maximumFractionDigits: max }).format(x);
+const intero = x => Math.max(1, Math.round(x));
+// ore con un decimale; sotto i 3 minuti 0,1, perche' una conversazione breve resti visibile
+const inOre = m => Math.max(1, Math.round(m / 6)) / 10;
+const durata = m => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
+const nCommit = n => `${cifra(n)} ${lingua === 'en' && n !== 1 ? 'commits' : 'commit'}`;
+const nMessaggi = n => `${cifra(n)} ${lingua === 'it' ? (n === 1 ? 'messaggio' : 'messaggi') : (n === 1 ? 'message' : 'messages')}`;
+
+const COME_CLAUDE = tr('Entrano le conversazioni con Claude sul computer di casa, nei miei progetti personali. Arrivano qui una volta a settimana, di solito il lunedì, già ridotte a minuti e messaggi per ogni ora e a un totale al giorno per ogni progetto. Non pubblico né il testo delle conversazioni né gli orari precisi. I progetti che non nomino compaiono con un numero.',
+  'It covers the conversations with Claude on my home computer, in my personal projects. They arrive here once a week, usually on Monday, already reduced to minutes and messages for each hour and to a daily total for each project. I publish neither the text of the conversations nor the exact times. Projects I do not name appear with a number.');
+
+const MISURE = {
+  commit: {
+    nome: tr('Commit', 'Commits'),
+    spiega: tr('Ogni commit è un salvataggio del codice. Sono raccolti ogni notte da GitHub e Codeberg, dal 1° gennaio 2026.',
+      'Each commit is a save of the code. They are collected every night from GitHub and Codeberg, since 1 January 2026.'),
+    come: [
+      tr('Ogni commit compare nel giorno e nell\'ora in cui l\'ho salvato, presi dall\'orologio del computer su cui lavoro.',
+        'Each commit appears on the day and at the hour I saved it, taken from the clock of the computer I work on.'),
+      tr('Un commit può raccogliere il lavoro di più giorni, quindi i numeri descrivono un\'abitudine e non hanno valore di prova.',
+        'One commit can gather several days of work, so the numbers describe a habit and carry no weight as evidence.'),
+      tr('Nella griglia ogni numero è una percentuale di giorni. Un 20 la domenica alle 15 vuol dire che una domenica su cinque, nei mesi scelti, ha almeno un commit fra le 15 e le 16. Più commit nella stessa ora contano una volta sola. Se il giorno con commit è uno solo, il colore resta il primo della legenda, perché in un mese un lunedì su quattro fa già 25%. Nel calendario e nel mese il numero è quello dei commit.',
+        'Each number in the grid is a percentage of days. A 20 on Sunday at 15 means that one Sunday in five, in the chosen months, has at least one commit between 15:00 and 16:00. Several commits in the same hour count once. If only one day has commits, the colour stays the first in the legend, because in a single month one Monday in four already makes 25%. In the calendar and the month view the number is the count of commits.'),
+      tr('Entrano tutti i miei repository su GitHub e Codeberg, fork esclusi. Di ogni commit compaiono l\'ora e il progetto, con un numero al posto del nome per quelli che non nomino. Un commit raccolto resta qui anche se sparisce dal repository.',
+        'It covers all my repositories on GitHub and Codeberg, forks excluded. Each commit shows its time and its project, with a number in place of the name for those I do not name. A collected commit stays here even if it disappears from the repository.'),
+    ],
+    nessuna: tr('nessun commit', 'no commits'),
+    totale: n => n,
+    cosa: n => tr('commit', n === 1 ? 'commit' : 'commits'),
+    arrotonda: n => n,
+    scriviGiorno: n => cifra(n),
+    scriviMese: n => cifra(n),
+    testoOra: nCommit,
+    testoGiorno: nCommit,
+    testoMese: nCommit,
+    gradiniOra: [1, 2, 3, 5, 8],
+    gradini: [1, 3, 6, 11, 21],
+    gradiniMese: [1, 5, 20, 50, 100],
+    legOra: tr('Commit nell\'ora', 'Commits in the hour'),
+    legGiorno: tr('Commit al giorno', 'Commits per day'),
+    legMese: tr('Commit nel mese', 'Commits in the month'),
+    legQuota: tr('Giorni con commit nell\'ora', 'Days with a commit in the hour'),
+    grigliaNota: tr('Percentuale dei giorni con almeno un commit', 'Percentage of days with at least one commit'),
+    meseNota: tr('Commit per ora', 'Commits per hour'),
+    progettiNota: tr('Commit per progetto e mese', 'Commits by project and month'),
+  },
+  ore: {
+    nome: tr('Ore con Claude', 'Hours with Claude'),
+    spiega: tr('Il tempo passato con Claude, ricavato dagli orari in cui gli scrivo. Le pause fino a 15 minuti contano, quelle più lunghe no.',
+      'The time spent with Claude, worked out from the times I write to it. Breaks of up to 15 minutes count, longer ones do not.'),
+    come: [
+      tr('Le ore partono da ogni mio intervento, cioè un messaggio a Claude, una conferma che mi chiede o un\'interruzione. Se fra due interventi passano al massimo 15 minuti conta tutto il tempo in mezzo. Dopo una pausa più lunga il conteggio si ferma 5 minuti dopo la fine della risposta, e mai oltre 15 minuti dall\'intervento.',
+        'The hours start from each action of mine, that is a message to Claude, a confirmation it asks for or an interruption. If at most 15 minutes pass between two actions, all the time in between counts. After a longer break the count stops 5 minutes after the end of the answer, and never more than 15 minutes after the action.'),
+      tr('Due conversazioni aperte insieme contano una volta sola. Nella tabella dei progetti ognuno conta invece tutto il suo tempo, quindi la somma supera le ore effettive. Il tempo in cui provo o leggo qualcosa senza scrivere a Claude resta fuori se supera i 15 minuti, e per questo le ore sono una stima.',
+        'Two conversations open together count once. In the project table each one counts all of its time instead, so the sum exceeds the actual hours. Time spent trying or reading something without writing to Claude is left out if it exceeds 15 minutes, which makes the hours an estimate.'),
+      tr('Nella griglia il numero dice quanto e il colore quanto spesso. Un 41 il lunedì alle 22 vuol dire che, nei lunedì in cui a quell\'ora c\'ero, ho passato con Claude in media 41 minuti fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza Claude. Nel calendario e nel mese numero e colore dicono la stessa cosa, le ore del giorno o i minuti dell\'ora.',
+        'In the grid the number shows how long and the colour how often. A 41 on Monday at 22 means that, on the Mondays when I was there at that hour, I spent 41 minutes on average with Claude between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without Claude. In the calendar and the month view number and colour say the same thing, the hours of the day or the minutes of the hour.'),
+      COME_CLAUDE,
+    ],
+    nessuna: tr('nessuna ora con Claude', 'no hours with Claude'),
+    totale: m => Math.round(m / 60),
+    cosa: n => tr(n === 1 ? 'ora con Claude' : 'ore con Claude', n === 1 ? 'hour with Claude' : 'hours with Claude'),
+    arrotonda: inOre,
+    scriviGiorno: h => cifra(h, 0, h < 10 ? 1 : 0), // da 10 ore in su il decimale non sta nella casella del telefono
+    scriviMese: h => cifra(h, 1),
+    unita: ' h',
+    unitaEstesa: tr('ore', 'hours'),
+    testoOra: m => `${m} min`,
+    testoGiorno: durata,
+    testoMese: h => `${cifra(h, 1)} h`,
+    gradiniOra: [1, 15, 30, 45, 60],
+    gradini: [0.1, 1, 2, 4, 8],
+    gradiniMese: [0.1, 2, 5, 10, 20],
+    testiOra: ['1-14', '15-29', '30-44', '45-59', '60 min'],
+    testiGradini: ['<1 h', '1-2 h', '2-4 h', '4-8 h', '8+ h'],
+    testiMese: ['<2 h', '2-5 h', '5-10 h', '10-20 h', '20+ h'],
+    legOra: tr('Minuti con Claude nell\'ora', 'Minutes with Claude in the hour'),
+    legGiorno: tr('Ore con Claude al giorno', 'Hours with Claude per day'),
+    legMese: tr('Ore nel mese', 'Hours in the month'),
+    legQuota: tr('Colore: giorni con Claude nell\'ora', 'Colour: days with Claude in the hour'),
+    legNumero: tr('Numero: minuti in media in quei giorni', 'Number: mean minutes on those days'),
+    grigliaNota: tr('Minuti con Claude in media, nei giorni in cui a quell\'ora c\'ero', 'Mean minutes with Claude, on days when I was there at that hour'),
+    meseNota: tr('Minuti con Claude per ora', 'Minutes with Claude per hour'),
+    progettiNota: tr('Ore con Claude per progetto e mese', 'Hours with Claude by project and month'),
+  },
+  messaggi: {
+    nome: tr('Messaggi a Claude', 'Messages to Claude'),
+    spiega: tr('Quante volte scrivo a Claude. I messaggi dicono quanto è fitta la conversazione, le ore quanto dura.',
+      'How many times I write to Claude. The messages show how dense the conversation is, the hours how long it lasts.'),
+    come: [
+      tr('Conta ogni messaggio che scrivo a Claude, anche quelli mandati mentre sta ancora rispondendo. Le conferme date con un clic e le interruzioni restano fuori.',
+        'Every message I write to Claude counts, including those sent while it is still answering. Confirmations given with a click and interruptions are left out.'),
+      tr('Un messaggio può essere una parola o una pagina, quindi il numero non dice quanto ho scritto né quanto tempo è passato.',
+        'A message can be one word or one page, so the number does not show how much I wrote or how much time went by.'),
+      tr('Nella griglia il numero dice quanti e il colore quanto spesso. Un 6 il lunedì alle 22 vuol dire che, nei lunedì con messaggi a quell\'ora, ne ho scritti in media 6 fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza messaggi. Nel calendario e nel mese numero e colore dicono la stessa cosa, i messaggi del giorno o dell\'ora.',
+        'In the grid the number shows how many and the colour how often. A 6 on Monday at 22 means that, on the Mondays with messages at that hour, I wrote 6 on average between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without messages. In the calendar and the month view number and colour say the same thing, the messages of the day or of the hour.'),
+      COME_CLAUDE,
+    ],
+    nessuna: tr('nessun messaggio', 'no messages'),
+    totale: n => n,
+    cosa: n => tr(n === 1 ? 'messaggio a Claude' : 'messaggi a Claude', n === 1 ? 'message to Claude' : 'messages to Claude'),
+    arrotonda: intero,
+    scriviGiorno: n => cifra(n),
+    scriviMese: n => cifra(n),
+    unita: '',
+    unitaEstesa: tr('messaggi', 'messages'),
+    testoOra: nMessaggi,
+    testoGiorno: nMessaggi,
+    testoMese: nMessaggi,
+    gradiniOra: [1, 4, 8, 16, 31],
+    gradini: [1, 11, 26, 51, 101],
+    gradiniMese: [1, 20, 50, 100, 200],
+    legOra: tr('Messaggi nell\'ora', 'Messages in the hour'),
+    legGiorno: tr('Messaggi al giorno', 'Messages per day'),
+    legMese: tr('Messaggi nel mese', 'Messages in the month'),
+    legQuota: tr('Colore: giorni con messaggi nell\'ora', 'Colour: days with messages in the hour'),
+    legNumero: tr('Numero: messaggi in media in quei giorni', 'Number: mean messages on those days'),
+    grigliaNota: tr('Messaggi in media nei giorni con messaggi in quell\'ora', 'Mean messages on days with messages in that hour'),
+    meseNota: tr('Messaggi per ora', 'Messages per hour'),
+    progettiNota: tr('Messaggi a Claude per progetto e mese', 'Messages to Claude by project and month'),
+  },
+};
 
 // bandiere disegnate: su Windows le emoji delle bandiere diventano due lettere
 const BANDIERE = {
@@ -123,9 +248,7 @@ function festivi(anno) {
 
 // ---- Dati
 
-let assenze = new Map();   // giorno -> fascia ("09:30-11:00") o null per il giorno intero
-let perGiorno = new Map(); // giorno -> commit in ognuna delle sue 24 ore
-let aggiornato = null;     // giorno e ora di Roma dell'ultima raccolta
+let assenze = new Map(); // giorno -> fascia ("09:30-11:00") o null per il giorno intero
 
 function leggiAssenze(testo) {
   const m = new Map();
@@ -139,6 +262,32 @@ function leggiAssenze(testo) {
   return m;
 }
 
+function caricaCommit(dati) {
+  const attivita = new Map(), progetti = new Map();
+  dati.commit.forEach(c => {
+    const { giorno, ora } = roma(new Date(c.autore));
+    const id = REPO[c.repo] || c.repo;
+    if (!attivita.has(giorno)) attivita.set(giorno, new Array(24).fill(0));
+    attivita.get(giorno)[ora]++;
+    if (!progetti.has(id)) progetti.set(id, new Map());
+    progetti.get(id).set(giorno, (progetti.get(id).get(giorno) || 0) + 1);
+  });
+  Object.assign(MISURE.commit, { attivita, progetti, primo: PRIMO, ultimo: oggi, primoProgetti: PRIMO, fine: roma(new Date(dati.aggiornato)) });
+}
+
+// ore e messaggi arrivano dal computer di casa una volta a settimana: i giorni dopo la raccolta non
+// si disegnano, perche' vuoti sembrerebbero giorni senza attivita'
+function caricaOre(dati) {
+  const fine = roma(new Date(dati.aggiornato));
+  const primoProgetti = Object.values(dati.progetti).flatMap(giorni => Object.keys(giorni)).sort()[0];
+  [['ore', dati.minuti], ['messaggi', dati.messaggi]].forEach(([nome, giorni], i) => {
+    const progetti = new Map(Object.entries(dati.progetti).map(([id, totali]) =>
+      [id, new Map(Object.entries(totali).map(([k, v]) => [k, v[i]]))]));
+    Object.assign(MISURE[nome], { attivita: new Map(Object.entries(giorni)), progetti, primo: Object.keys(giorni).sort()[0],
+      ultimo: fine.giorno, primoProgetti, fine });
+  });
+}
+
 function tipo(k) {
   // il weekend prima di tutto: un festivo o un giorno libero di sabato o domenica non toglie niente al lavoro
   if (giornoSettimana(k) >= 5) return 'weekend';
@@ -146,7 +295,6 @@ function tipo(k) {
   if (assenze.has(k)) return assenze.get(k) ? 'parziale' : 'libero';
   return 'feriale';
 }
-const commitDel = k => (perGiorno.get(k) || []).reduce((s, n) => s + n, 0);
 const feriale = k => ['feriale', 'parziale'].includes(tipo(k));
 const segnato = k => ['festivo', 'libero', 'parziale'].includes(tipo(k));
 function tipoTesto(k) {
@@ -160,31 +308,56 @@ function tipoTesto(k) {
 // ---- Stato
 
 const oggi = roma(new Date()).giorno;
+let misura = MISURE.commit;
 let anno = null; // null = ultimi 12 mesi, cosi' a gennaio la pagina non riparte vuota
 let soloFeriali = false;
 let scelto = null;
 let mesi = new Set(); // mesi scelti per la griglia, "AAAA-MM"; vuoto = tutti quelli del periodo
 
+const inScelta = k => !soloFeriali || feriale(k);
+// ore e messaggi: una raccolta a settimana, e nella griglia il numero e' una media
+const conClaude = () => misura !== MISURE.commit;
+
 // ---- Disegno
+
+// "8 novembre 2026", senza il giorno della settimana
+const dataSola = k => dataLunga(k).replace(/^\S+ /, '');
+// "dal 9 novembre", "dall'8 novembre"
+const conArticolo = (preposizione, data) => preposizione + (/^(8|11) /.test(data) ? 'l\'' : ' ') + data;
+// da quando ci sono i dati e, dove non arrivano a oggi, fino a quando
+function datiDal(primo) {
+  const a = dataSola(misura.ultimo);
+  const da = conClaude() && primo.slice(0, 4) === misura.ultimo.slice(0, 4) ? dataSola(primo).replace(/ \d+$/, '') : dataSola(primo);
+  if (lingua === 'en') return conClaude() ? `data from ${da} to ${a}` : `data since ${da}`;
+  return `dati ${conArticolo('dal', da)}${conClaude() ? ` ${conArticolo('al', a)}` : ''}`;
+}
 
 function testiFissi() {
   document.documentElement.lang = lingua;
   document.title = t('titolo');
   document.querySelectorAll('[data-t]').forEach(el => { el.innerHTML = t(el.dataset.t); });
+  document.querySelectorAll('[data-come]').forEach((el, i) => { el.textContent = misura.come[i][lingua]; });
+  $('#spiega').textContent = misura.spiega[lingua];
   $('#anni').setAttribute('aria-label', t('anni'));
   const altra = lingua === 'it' ? 'EN' : 'IT';
   $('#lingua').innerHTML = BANDIERE[altra] + `<span class="et">${altra}</span>`;
   $('#lingua').setAttribute('aria-label', altra === 'EN' ? 'Read in English' : 'Leggi in italiano');
-  if (aggiornato) {
-    const g = daChiave(aggiornato.giorno).getUTCDate();
-    const data = dataLunga(aggiornato.giorno).replace(/^\S+ /, ''); // senza il giorno della settimana
-    const articolo = g === 8 || g === 11 ? 'all\'' : 'al ';
+  if (misura.fine) {
+    const { giorno, hhmm } = misura.fine;
     const testo = lingua === 'it'
-      ? `Dati aggiornati ${articolo}${data}, ${aggiornato.hhmm} (Roma)`
-      : `Data updated ${data}, ${aggiornato.hhmm} (Rome)`;
+      ? `Dati aggiornati ${conArticolo('al', dataSola(giorno))}, ${hhmm} (Roma)`
+      : `Data updated ${dataSola(giorno)}, ${hhmm} (Rome)`;
     $('#aggiornato').textContent = testo;
     $('#aggiornato-piede').textContent = testo;
   }
+}
+
+function selettore() {
+  const box = $('#misura');
+  box.hidden = !MISURE.ore.fine;
+  box.setAttribute('aria-label', t('misura'));
+  box.innerHTML = Object.entries(MISURE).map(([k, m]) =>
+    `<button type="button" class="btn" data-misura="${k}" aria-pressed="${m === misura}">${m.nome[lingua]}</button>`).join('');
 }
 
 function aspettoTema() {
@@ -209,15 +382,13 @@ function mesiPeriodo(primo, ultimo) {
   return Array.from({ length: 12 }, (_, i) => chiave(new Date(Date.UTC(a, m + i, 1, 12))).slice(0, 7))
     .filter(k => k >= primo.slice(0, 7) && k <= ultimo.slice(0, 7));
 }
-const nelPeriodo = k => mesiPeriodo(PRIMO, oggi).includes(k.slice(0, 7));
 // con un anno solo i 12 mesi sono quell'anno: niente pulsanti, e il suo nome sta davanti ai numeri
 const unAnno = oggi.startsWith(`${INIZIO}-`);
-const davanti = unAnno ? `${INIZIO}: ` : '';
+const nomeDelMese = (mese, opzioni) => new Intl.DateTimeFormat(locale(), { ...opzioni, timeZone: 'UTC' }).format(daChiave(`${mese}-01`));
 // nome del mese i dell'elenco; con mesi di due anni diversi l'anno sta sul primo e su ogni gennaio
 function nomeMese(elenco, i, forma) {
   const conAnno = elenco[0].slice(0, 4) !== elenco[elenco.length - 1].slice(0, 4) && (!i || elenco[i].endsWith('-01'));
-  return new Intl.DateTimeFormat(locale(), { month: forma, ...(conAnno && { year: 'numeric' }), timeZone: 'UTC' })
-    .format(daChiave(`${elenco[i]}-01`));
+  return nomeDelMese(elenco[i], { month: forma, ...(conAnno && { year: 'numeric' }) });
 }
 
 function anni() {
@@ -230,13 +401,14 @@ function anni() {
 }
 
 function numeri() {
-  const giorni = [...perGiorno.keys()].filter(k => nelPeriodo(k) && (!soloFeriali || feriale(k)));
-  const n = giorni.reduce((s, k) => s + commitDel(k), 0);
+  const { attivita, primo, ultimo } = misura;
+  const elenco = mesiPeriodo(primo, ultimo);
+  const giorni = [...attivita.keys()].filter(k => elenco.includes(k.slice(0, 7)) && inScelta(k));
+  const n = misura.totale(giorni.reduce((s, k) => s + somma(attivita.get(k)), 0));
   const g = giorni.length;
-  const b = x => `<b>${new Intl.NumberFormat(locale()).format(x)}</b>`;
-  $('#sintesi').innerHTML = lingua === 'it'
-    ? `${davanti}${b(n)} commit in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}`
-    : `${davanti}${b(n)} ${n === 1 ? 'commit' : 'commits'} on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
+  const b = x => `<b>${cifra(x)}</b>`;
+  const inGiorni = lingua === 'it' ? `in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}` : `on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
+  $('#sintesi').innerHTML = `${unAnno ? `${INIZIO}: ` : ''}${b(n)} ${misura.cosa(n)[lingua]} ${inGiorni}${conClaude() ? `, ${datiDal(primo)}` : ''}`;
 }
 
 const livello = (n, gradini) => gradini.filter(s => n >= s).length;
@@ -247,41 +419,43 @@ function legenda(dove, titolo, testi, altro = '') {
   $(dove).innerHTML = `<span>${titolo}</span>`
     + testi.map((s, j) => `<span><i class="campione l${j + 1}"></i>${s}</span>`).join('') + altro;
 }
+const legSegnato = () => `<span><i class="punto"></i>${t('legSegnato')}</span>`;
 
-// Griglia, calendario e striscia del mese si disegnano da una funzione che per ogni cella da'
-// il numero scritto, il gradino di colore e il testo completo: { numero, gradino, testo }
-
-// giorni del mese di k fino a oggi
+// giorni del mese di k, dal primo all'ultimo per cui ci sono dati
 function giorniMese(k) {
   const elenco = [];
-  for (let g = k.slice(0, 8) + '01'; g.slice(0, 7) === k.slice(0, 7) && g <= oggi; g = spostaGiorni(g, 1)) elenco.push(g);
+  for (let g = k.slice(0, 8) + '01'; g.slice(0, 7) === k.slice(0, 7) && g <= misura.ultimo; g = spostaGiorni(g, 1)) {
+    if (g >= misura.primo) elenco.push(g);
+  }
   return elenco;
 }
 
 // il periodo a mesi, come un calendario da muro. I mesi futuri o prima dei dati non ci sono; quelli
 // senza attivita' stanno in una riga, perche' un salto da marzo a settembre passerebbe inosservato
-function disegnaCalendario(primo, cella, vuoto) {
+function calendario() {
+  const nessuna = misura.nessuna[lingua];
   const iniziali = Array.from({ length: 7 }, (_, i) => `<span class="gs">${nomeGiorno(i, 'narrow')}</span>`).join('');
   const parti = [];
   let fermi = [];
   const scriviFermi = () => {
     if (!fermi.length) return;
     const estremi = fermi.length > 1 ? `${fermi[0]} - ${fermi[fermi.length - 1]}` : fermi[0];
-    parti.push(`<p class="tenue fermi">${estremi}: ${vuoto}</p>`);
+    parti.push(`<p class="tenue fermi">${estremi}: ${nessuna}</p>`);
     fermi = [];
   };
-  mesiPeriodo(primo, oggi).forEach((mese, i, elenco) => {
-    const giorni = giorniMese(`${mese}-01`).filter(k => k >= primo);
+  mesiPeriodo(misura.primo, misura.ultimo).forEach((mese, i, elenco) => {
     const nome = maiuscola(nomeMese(elenco, i, 'long'));
-    const celle = giorni.map(cella);
-    if (celle.every(c => !c.gradino)) { fermi.push(nome); return; }
+    const giorni = giorniMese(`${mese}-01`);
+    if (!giorni.some(k => misura.attivita.has(k))) { fermi.push(nome); return; }
     scriviFermi();
     parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}`
-      + giorni.map((k, j) => {
-        const c = celle[j];
-        return `<button type="button" class="giorno l${c.gradino}${segnato(k) ? ' segnato' : ''}" data-g="${k}" `
-          + `style="grid-column: ${giornoSettimana(k) + 1}" title="${c.testo}" aria-label="${c.testo}" `
-          + `aria-pressed="${k === scelto}" tabindex="-1">${c.numero || ''}</button>`;
+      + giorni.map(k => {
+        const totale = somma(misura.attivita.get(k));
+        const n = totale && misura.arrotonda(totale);
+        const testo = [dataLunga(k), tipoTesto(k), n ? misura.testoGiorno(totale) : nessuna].filter(Boolean).join(', ');
+        return `<button type="button" class="giorno l${livello(n, misura.gradini)}${segnato(k) ? ' segnato' : ''}" data-g="${k}" `
+          + `style="grid-column: ${giornoSettimana(k) + 1}" title="${testo}" aria-label="${testo}" `
+          + `aria-pressed="${k === scelto}" tabindex="-1">${n ? misura.scriviGiorno(n) : ''}</button>`;
       }).join('') + '</div>');
   });
   scriviFermi();
@@ -289,50 +463,39 @@ function disegnaCalendario(primo, cella, vuoto) {
   cal.innerHTML = parti.join('');
   const primoFuoco = cal.querySelector('[aria-pressed="true"]') || cal.querySelector('.giorno');
   if (primoFuoco) primoFuoco.tabIndex = 0;
-}
-
-const legSegnato = () => `<span><i class="punto"></i>${t('legSegnato')}</span>`;
-
-function calendario() {
-  disegnaCalendario(PRIMO, k => {
-    const n = commitDel(k);
-    return { numero: n, gradino: livello(n, GRADINI), testo: [dataLunga(k), tipoTesto(k), nCommit(n)].filter(Boolean).join(', ') };
-  }, t('vuoto'));
-  legenda('#legenda-cal', t('legGiorno'), intervalli(GRADINI), legSegnato());
+  legenda('#legenda-cal', misura.legGiorno[lingua], misura.testiGradini || intervalli(misura.gradini), legSegnato());
 }
 
 // il mese del giorno scelto, una riga di 24 ore per giorno; le ore sopra e sotto, perche' le righe sono tante
-function disegnaMese(cella) {
+function dettaglio() {
+  // compare solo dopo il clic su un giorno
+  $('#giorno').hidden = !scelto;
+  if (!scelto) return;
+  const { attivita, primo, ultimo, gradiniOra } = misura;
+  const giorni = giorniMese(scelto);
   const parti = [etichetteOre(1, ' alto')];
   let riga = 2;
-  giorniMese(scelto).forEach(k => {
+  giorni.forEach(k => {
     // un po' di spazio prima di ogni lunedi': le settimane si staccano
     if (riga > 2 && giornoSettimana(k) === 0) parti.push(`<span class="pausa" style="grid-row: ${riga++}"></span>`);
     if (k === scelto) parti.push(`<span class="scelta" style="grid-area: ${riga} / 1 / auto / -1"></span>`);
-    parti.push(nomiRiga(riga, nomeRigaMese(k), k === scelto ? 'scelto' : '') + celleGiorno(k, riga, cella));
+    parti.push(nomiRiga(riga, nomeRigaMese(k), k === scelto ? 'scelto' : ''));
+    for (let h = 0; h < 24; h++) {
+      const n = attivita.get(k)?.[h] || 0;
+      const testo = [dataBreve(k), tipoTesto(k), fasciaOra(h), n ? misura.testoOra(n) : misura.nessuna[lingua]].filter(Boolean).join(', ');
+      parti.push(cellaOra(riga, h, { numero: n, gradino: livello(n, gradiniOra), testo }, inPermesso(k, h) ? ' permesso' : ''));
+    }
     riga++;
   });
   const box = $('#striscia');
   box.innerHTML = parti.join('') + etichetteOre(riga);
   box.dataset.righe = riga;
-}
-
-function oraCommit(k, h) {
-  const n = perGiorno.get(k)?.[h] || 0;
-  return { numero: n, gradino: livello(n, GRADINI_ORA),
-    testo: [dataBreve(k), tipoTesto(k), fasciaOra(h), nCommit(n)].filter(Boolean).join(', ') };
-}
-
-function dettaglio() {
-  // il dettaglio compare solo dopo il clic su un giorno
-  $('#giorno').hidden = !scelto;
-  if (!scelto) return;
-  $('#giorno-titolo').textContent = maiuscola(new Intl.DateTimeFormat(locale(), { month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .format(daChiave(scelto)));
-  disegnaMese(oraCommit);
-  const conPermessi = giorniMese(scelto).some(k => tipo(k) === 'parziale');
-  legenda('#legenda-giorno', t('legOra'), intervalli(GRADINI_ORA), legSegnato()
-    + (conPermessi ? `<span><i class="campione permesso"></i>${t('legPermesso')}</span>` : ''));
+  $('#giorno-titolo').textContent = maiuscola(nomeDelMese(scelto.slice(0, 7), { month: 'long', year: 'numeric' }));
+  // un mese in cui i dati iniziano o si fermano e' tagliato: la nota dice perche'
+  const tagliato = !giorni[0].endsWith('-01') || (scelto.slice(0, 7) === ultimo.slice(0, 7) && ultimo < oggi);
+  $('#giorno-nota').textContent = `${misura.meseNota[lingua]}, ${t('giornoPerGiorno')}${tagliato ? `; ${datiDal(primo)}` : ''}.`;
+  legenda('#legenda-giorno', misura.legOra[lingua], misura.testiOra || intervalli(gradiniOra), legSegnato()
+    + (giorni.some(k => tipo(k) === 'parziale') ? `<span><i class="campione permesso"></i>${t('legPermesso')}</span>` : ''));
 }
 
 // ---- Righe di ore: la griglia e la striscia del mese usano le stesse celle. Il posto sta in --g
@@ -355,13 +518,11 @@ function inPermesso(k, h) {
   const [da, a] = assenze.get(k).split('-');
   return da < `${due(h + 1)}:00` && a > `${due(h)}:00`;
 }
-const celleGiorno = (k, riga, cella) => Array.from({ length: 24 }, (_, h) =>
-  cellaOra(riga, h, cella(k, h), inPermesso(k, h) ? ' permesso' : '')).join('');
 
 // solo i mesi con dati; quelli senza attivita' restano ma spenti, perche' la griglia sarebbe vuota
-function pulsantiMesi(attivita = perGiorno, primo = PRIMO, ultimo = aggiornato.giorno) {
-  const elenco = mesiPeriodo(primo, ultimo);
-  const attivi = new Set([...attivita.keys()].map(k => k.slice(0, 7)));
+function pulsantiMesi() {
+  const elenco = mesiPeriodo(misura.primo, misura.fine.giorno);
+  const attivi = new Set([...misura.attivita.keys()].map(k => k.slice(0, 7)));
   mesi = new Set([...mesi].filter(m => elenco.includes(m) && attivi.has(m)));
   const box = $('#mesi');
   box.hidden = elenco.length < 2;
@@ -371,21 +532,22 @@ function pulsantiMesi(attivita = perGiorno, primo = PRIMO, ultimo = aggiornato.g
       + `${attivi.has(m) ? '' : ' disabled'}>${nomeMese(elenco, i, 'short')}</button>`).join('');
 }
 
-// giorni del periodo e dei mesi scelti, dal primo all'ultimo per cui ci sono dati
-function giorniPeriodo(primo, ultimo) {
-  return mesiPeriodo(primo, ultimo).filter(m => !mesi.size || mesi.has(m))
-    .flatMap(m => giorniMese(`${m}-01`)).filter(k => k >= primo && k <= ultimo);
+// giorni del periodo e dei mesi scelti fino all'ultima raccolta
+function giorniPeriodo() {
+  const { primo, fine } = misura;
+  return mesiPeriodo(primo, fine.giorno).filter(m => !mesi.size || mesi.has(m))
+    .flatMap(m => giorniMese(`${m}-01`)).filter(k => k <= fine.giorno);
 }
 function suSettimane(giorni) {
   const n = giorni && Math.max(1, Math.round(giorni / 7));
   return lingua === 'it' ? `su ${n} ${n === 1 ? 'settimana' : 'settimane'}` : `over ${n} ${n === 1 ? 'week' : 'weeks'}`;
 }
 
-// per ogni giorno della settimana e ora: su quanti giorni si conta, e i valori di quelli con attivita'.
-// attivita: giorno -> 24 numeri; periodo: i giorni da contare; fine: giorno e ora dell'ultima raccolta
-function calcolaGriglia(attivita, periodo, fine) {
+// per ogni giorno della settimana e ora: su quanti giorni si conta, e i valori di quelli con attivita'
+function calcolaGriglia(periodo) {
+  const { attivita, fine } = misura;
   const celle = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => ({ giorni: 0, valori: [] })));
-  periodo.filter(k => !soloFeriali || feriale(k)).forEach(k => {
+  periodo.filter(inScelta).forEach(k => {
     const ore = attivita.get(k) || [];
     celle[giornoSettimana(k)].forEach((c, h) => {
       // le ore non ancora raccolte non sono ore senza attivita'
@@ -396,7 +558,7 @@ function calcolaGriglia(attivita, periodo, fine) {
   });
   return celle;
 }
-// il colore segue il numero scritto, gia' arrotondato; una cella con un giorno solo resta al primo
+// il colore segue la percentuale gia' arrotondata; una cella con un giorno solo resta al primo
 // gradino, se no in un mese un'eccezione sembrerebbe un'abitudine
 const quota = c => c.valori.length && Math.max(1, Math.round(100 * c.valori.length / c.giorni));
 const livelloQuota = c => (c.valori.length > 1 ? livello(quota(c), GRADINI_QUOTA) : c.valori.length);
@@ -407,46 +569,109 @@ function nGiorni(g, n) {
   if (lingua === 'en') return `${n} ${nome}s`;
   return `${n} ${g < 5 ? nome : ['sabati', 'domeniche'][g - 5]}`;
 }
-// "commit in 3 domeniche su 50 (6%)"; con i soli feriali un weekend non ha giorni da contare
-function testoQuota(g, c) {
-  const n = c.valori.length;
-  if (!c.giorni) return nomeGiorno(g, 'long');
-  if (!n) return `${t('vuoto')} ${t('in')} ${nGiorni(g, c.giorni)}`;
-  return `commit${lingua === 'en' ? 's' : ''} ${t('in')} ${nGiorni(g, n)} ${t('su')} ${c.giorni} (${quota(c)}%)`;
-}
 
-function disegnaGriglia(cella) {
-  const parti = [];
-  for (let g = 0; g < 7; g++) {
-    parti.push(nomiRiga(g + 1, nomeGiorno(g, 'short')));
-    for (let h = 0; h < 24; h++) parti.push(cellaOra(g + 1, h, cella(g, h)));
-  }
-  $('#ore').innerHTML = parti.join('') + etichetteOre(8);
+// il colore dice quanto spesso. Il numero dice lo stesso in percentuale con i commit, perche' quanti
+// ne nascono non dice quanto si lavora; con ore e messaggi dice quanto, in media nei giorni con attivita'
+function cellaGriglia(g, c) {
+  const n = c.valori.length;
+  // con i soli feriali un weekend non ha giorni da contare
+  if (!c.giorni) return { testo: nomeGiorno(g, 'long') };
+  if (!n) return { testo: `${misura.nessuna[lingua]} ${t('in')} ${nGiorni(g, c.giorni)}` };
+  const media = intero(somma(c.valori) / n);
+  const cosa = conClaude() ? `${t('inMedia')} ${misura.testoOra(media)},` : misura.nome[lingua].toLowerCase();
+  return { numero: conClaude() ? media : quota(c),
+    testo: `${cosa} ${t('in')} ${nGiorni(g, n)} ${t('su')} ${c.giorni} (${quota(c)}%)` };
 }
 
 function griglia() {
-  const periodo = giorniPeriodo(PRIMO, aggiornato.giorno);
-  const celle = calcolaGriglia(perGiorno, periodo, aggiornato);
-  $('#griglia-nota').textContent = `${t('grigliaNota')}, ${suSettimane(periodo.length)}.`;
-  disegnaGriglia((g, h) => {
-    const c = celle[g][h];
-    return { numero: quota(c), gradino: livelloQuota(c), testo: `${fasciaOra(h)}, ${testoQuota(g, c)}` };
+  const periodo = giorniPeriodo();
+  $('#griglia-nota').textContent = `${misura.grigliaNota[lingua]}, ${t('perOra')}, ${suSettimane(periodo.length)}`
+    + `${conClaude() ? `; ${datiDal(misura.primo)}` : ''}.`;
+  $('#ore').innerHTML = calcolaGriglia(periodo).map((riga, g) => nomiRiga(g + 1, nomeGiorno(g, 'short'))
+    + riga.map((c, h) => {
+      const { numero, testo } = cellaGriglia(g, c);
+      return cellaOra(g + 1, h, { numero, gradino: livelloQuota(c), testo: `${fasciaOra(h)}, ${testo}` });
+    }).join('')).join('') + etichetteOre(8);
+  const soglie = intervalli(GRADINI_QUOTA).slice(1).map(s => s.replace(/\+?$/, '%$&'));
+  legenda('#legenda-ore', misura.legQuota[lingua], [t('legRaro'), ...soglie],
+    conClaude() ? `<span>${misura.legNumero[lingua]}</span><span>${mediaGiorni(periodo)}</span>` : '');
+}
+
+// accanto al nome di destra la media del giorno intero e in quanti giorni; sul telefono in fondo alla colonna.
+// Restituisce per la legenda un esempio preso dai dati, meglio se con giorni a zero, che la media esclude
+function mediaGiorni(periodo) {
+  const esempi = [];
+  $('#ore').querySelectorAll('.gs.destra').forEach((nome, g) => {
+    const giorni = periodo.filter(k => giornoSettimana(k) === g && inScelta(k));
+    if (!giorni.length) return;
+    const totali = giorni.map(k => somma(misura.attivita.get(k))).filter(Boolean);
+    const quanti = `${totali.length}/${giorni.length}`;
+    let valore = '', frase = '';
+    if (totali.length) {
+      const media = misura.scriviGiorno(misura.arrotonda(somma(totali) / totali.length));
+      valore = media + misura.unita;
+      frase = `${t('inMedia')} ${media} ${misura.unitaEstesa[lingua]}, ${t('in')} ${nGiorni(g, totali.length)} ${t('su')} ${giorni.length}`;
+      esempi.push({ saltati: totali.length < giorni.length, testo: `${nome.textContent} ${valore} ${quanti}: ${frase}` });
+    }
+    nome.insertAdjacentHTML('beforeend', `<span class="media" title="${frase}">${valore && `<span>${valore}</span>`}<span class="su">${quanti}</span></span>`);
   });
-  const [, ...soglie] = GRADINI_QUOTA;
-  legenda('#legenda-ore', t('legQuota'),
-    [t('legRaro'), ...soglie.map((s, j) => (j < soglie.length - 1 ? `${s}-${soglie[j + 1] - 1}%` : `${s}%+`))]);
+  $('#ore').insertAdjacentHTML('beforeend', `<span class="nome-media">${t('media')}</span>`);
+  return (esempi.find(x => x.saltati) || esempi[0])?.testo || '';
+}
+
+// una riga per progetto: il totale, che da' l'ordine, e i mesi. In fondo la somma e, per le ore,
+// quelle effettive, perche' due progetti insieme contano tutti e due il loro tempo
+function sezioneProgetti() {
+  const { attivita, progetti, primoProgetti, ultimo, arrotonda, gradiniMese } = misura;
+  const elenco = mesiPeriodo(primoProgetti, ultimo);
+  const riga = (nome, giorni) => {
+    const valori = new Array(elenco.length + 1).fill(0); // l'intero periodo, poi i mesi
+    giorni.forEach((n, k) => {
+      const i = elenco.indexOf(k.slice(0, 7));
+      if (i < 0 || k < primoProgetti || !inScelta(k)) return;
+      valori[0] += n;
+      valori[i + 1] += n;
+    });
+    return { nome, valori };
+  };
+  const righe = [...progetti].map(([id, giorni]) => riga(/^\d+$/.test(id) ? `${t('progetto')} ${id}` : id, giorni))
+    .filter(r => r.valori[0]).sort((a, b) => b.valori[0] - a.valori[0]);
+  $('#progetti').hidden = !righe.length;
+  if (!righe.length) return;
+  const conOre = misura === MISURE.ore;
+  const fondo = [{ nome: t(conOre ? 'somma' : 'totale'), valori: righe[0].valori.map((_, i) => somma(righe.map(r => r.valori[i]))) }];
+  if (conOre) fondo.push(riga(t('effettive'), new Map([...attivita].map(([k, ore]) => [k, somma(ore)]))));
+  const disegna = (r, j, classe) => `<span class="gs${classe}" style="--g: ${j + 2}">${r.nome}</span>` + r.valori.map((totale, i) => {
+    const n = totale && arrotonda(totale);
+    const quando = i ? nomeDelMese(elenco[i - 1], { month: 'long', year: 'numeric' }) : t(r === fondo[0] && !conOre ? 'interoPeriodo' : 'totale');
+    return cellaOra(j + 2, i, { numero: n && misura.scriviMese(n), gradino: i && !classe ? livello(n, gradiniMese) : 0,
+      testo: `${r.nome}, ${quando}, ${n ? misura.testoMese(n) : misura.nessuna[lingua]}` }, `${i ? '' : ' intero'}${classe}`);
+  }).join('');
+  const box = $('#pesi');
+  box.style.setProperty('--mesi', elenco.length);
+  box.classList.toggle('fitti', elenco.length > 6);
+  box.dataset.righe = 1 + righe.length + fondo.length;
+  box.innerHTML = `<span class="h" style="--g: 1; --h: 2">${t('totale')}</span>`
+    + elenco.map((m, i) => `<span class="h" style="--g: 1; --h: ${i + 3}"><span class="nome-lungo">${nomeMese(elenco, i, 'short')}</span>`
+      + `<span class="nome-corto">${nomeDelMese(m, { month: 'narrow' })}</span></span>`).join('')
+    + righe.map((r, j) => disegna(r, j, '')).join('')
+    + fondo.map((r, j) => disegna(r, righe.length + j, j ? ' fondo' : ' fondo primo')).join('');
+  $('#progetti-nota').textContent = `${misura.progettiNota[lingua]}; ${datiDal(primoProgetti)}.`;
+  legenda('#legenda-progetti', misura.legMese[lingua], misura.testiMese || intervalli(gradiniMese));
 }
 
 function tutto() {
   testiFissi();
   aspettoTema();
-  if (!aggiornato) return;
+  if (!misura.fine) return;
+  selettore();
   anni();
   numeri();
   calendario();
   dettaglio();
   pulsantiMesi();
   griglia();
+  sezioneProgetti();
 }
 
 // ---- Comandi
@@ -472,7 +697,17 @@ $('#mesi').onclick = e => {
     x.dataset.mese === 'tutti' ? !mesi.size : mesi.has(x.dataset.mese)));
   griglia();
 };
-$('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); };
+$('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); sezioneProgetti(); };
+$('#misura').onclick = e => {
+  const b = e.target.closest('[data-misura]');
+  if (!b) return;
+  misura = MISURE[b.dataset.misura];
+  // la classe cambia la scala di colore
+  document.body.className = `misura-${b.dataset.misura}`;
+  // un giorno scelto fuori dai dati della misura sparisce dal calendario: il mese si chiude
+  if (scelto && (scelto < misura.primo || scelto > misura.ultimo)) scelto = null;
+  tutto();
+};
 // al passaggio del mouse riga e colonna della cella si evidenziano dietro le celle, fino ai nomi dei
 // giorni e all'ora: guidano l'occhio lungo righe lunghe; nella finestra stretta la griglia e' girata e corta
 const stretta = matchMedia('(max-width: 760px)');
@@ -492,6 +727,7 @@ function croce(box) {
 }
 croce('#ore');
 croce('#striscia');
+croce('#pesi');
 
 // sul telefono il title non compare: al tocco il testo della cella va in un fumetto sopra di essa,
 // che resta finche' non si tocca altrove; un secondo tocco sulla cella lo chiude
@@ -502,7 +738,7 @@ function chiudiFumetto() {
 }
 document.addEventListener('click', e => {
   if (!senzaMouse.matches) return;
-  const cella = e.target.closest('#ore .ora, #striscia .ora');
+  const cella = e.target.closest('.ora');
   const stessa = cella?.classList.contains('toccata');
   chiudiFumetto();
   if (!cella || stessa) return;
@@ -580,14 +816,12 @@ async function scarica(indirizzo, comeTesto) {
   if (!r.ok) throw new Error(`${indirizzo}: HTTP ${r.status}`);
   return comeTesto ? r.text() : r.json();
 }
-Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true)]).then(([dati, testoAssenze]) => {
+Promise.all([scarica('dati/commit.json'), scarica('config/assenze.txt', true),
+  // senza ore e messaggi la pagina resta con i soli commit
+  scarica('dati/ore.json').catch(err => { console.error(err); return null; })]).then(([commit, testoAssenze, ore]) => {
   assenze = leggiAssenze(testoAssenze);
-  aggiornato = roma(new Date(dati.aggiornato));
-  dati.commit.forEach(c => {
-    const { giorno, ora } = roma(new Date(c.autore));
-    if (!perGiorno.has(giorno)) perGiorno.set(giorno, new Array(24).fill(0));
-    perGiorno.get(giorno)[ora]++;
-  });
+  caricaCommit(commit);
+  if (ore) caricaOre(ore);
   tutto();
 }).catch(err => {
   console.error(err);
