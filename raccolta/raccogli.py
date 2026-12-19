@@ -2,7 +2,7 @@
 
 Variabili d'ambiente:
     GITHUB_TOKEN: token per i repo pubblici di GitHub (facoltativo, alza il limite delle API).
-    TOKEN_PRIVATI: token in lettura sui repo in PRIVATI.
+    TOKEN_PRIVATI: token in lettura sui repo privati da raccogliere.
 """
 
 import base64
@@ -21,7 +21,6 @@ FILE_DATI = RADICE / "dati" / "commit.json"
 FILE_AUTORI = RADICE / "config" / "autori.json"
 
 UTENTE_GITHUB = "AlbGri"
-PRIVATI = ["factotum"]
 CODEBERG = ["AlbGri/pages"]
 # Mezzanotte del 1/1/2026 a Roma, che d'inverno e' UTC+1
 INIZIO = datetime(2025, 12, 31, 23, 0, tzinfo=timezone.utc)
@@ -81,11 +80,21 @@ def repo_github() -> list[tuple[str, str, str | None, bool]]:
             if not repo["fork"] and not repo["private"]:
                 elenco.append((repo["name"], repo["clone_url"], token_pubblici, False))
     if not token_privati:
-        raise SystemExit("Manca TOKEN_PRIVATI per " + ", ".join(PRIVATI))
-    for nome in PRIVATI:
-        url = f"https://github.com/{UTENTE_GITHUB}/{nome}.git"
-        elenco.append((nome, url, token_privati, True))
-    return elenco
+        raise SystemExit("Manca TOKEN_PRIVATI")
+    # i privati sono i repo che il token vede: il codice e' pubblico e non li nomina
+    privati = []
+    url = "https://api.github.com/user/repos?visibility=private&affiliation=owner&per_page=100"
+    while url:
+        pagina, url = leggi_json(url, token_privati)
+        for repo in pagina:
+            if repo["private"]:
+                privati.append((repo["name"], repo["clone_url"], token_privati, True))
+    if not privati:
+        raise SystemExit("TOKEN_PRIVATI non vede nessun repo privato")
+    for nome, *_ in privati:
+        # comando per GitHub Actions: da qui in poi il nome e' *** in tutto il log, errori compresi
+        print(f"::add-mask::{nome}", flush=True)
+    return elenco + privati
 
 
 def git(cartella: Path, *argomenti: str) -> subprocess.CompletedProcess:
