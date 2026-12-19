@@ -44,6 +44,7 @@ const TESTI = {
   su: tr('su', 'out of'),
   media: tr('media', 'mean'),
   inMedia: tr('in media', 'on average'),
+  vuolDire: tr('vuol dire', 'means'),
   legRaro: tr('meno del 10% o un giorno solo', 'under 10% or a single day'),
   mesi: tr('Mesi', 'Months'),
   tuttiMesi: tr('Tutti i mesi', 'All months'),
@@ -58,7 +59,7 @@ const TESTI = {
     'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the numbers, the grid and the projects.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
-  errore: tr('<b>Dati non disponibili:</b> riprova più tardi.', '<b>Data unavailable:</b> try again later.'),
+  errore: tr('<b>Dati non disponibili</b>, riprova più tardi.', '<b>Data unavailable</b>, try again later.'),
 };
 const t = chiave => TESTI[chiave][lingua];
 const maiuscola = s => s[0].toUpperCase() + s.slice(1);
@@ -151,8 +152,8 @@ const MISURE = {
     legOra: tr('Minuti con Claude nell\'ora', 'Minutes with Claude in the hour'),
     legGiorno: tr('Ore con Claude al giorno', 'Hours with Claude per day'),
     legMese: tr('Ore nel mese', 'Hours in the month'),
-    legQuota: tr('Colore: giorni con Claude nell\'ora', 'Colour: days with Claude in the hour'),
-    legNumero: tr('Numero: minuti in media in quei giorni', 'Number: mean minutes on those days'),
+    legQuota: tr('Giorni con Claude nell\'ora', 'Days with Claude in the hour'),
+    legNumero: tr('Il numero è la media dei minuti in quei giorni', 'The number is the mean of the minutes on those days'),
     grigliaNota: tr('Minuti con Claude in media, nei giorni in cui a quell\'ora c\'ero', 'Mean minutes with Claude, on days when I was there at that hour'),
     meseNota: tr('Minuti con Claude per ora', 'Minutes with Claude per hour'),
     progettiNota: tr('Ore con Claude per progetto e mese', 'Hours with Claude by project and month'),
@@ -187,8 +188,8 @@ const MISURE = {
     legOra: tr('Messaggi nell\'ora', 'Messages in the hour'),
     legGiorno: tr('Messaggi al giorno', 'Messages per day'),
     legMese: tr('Messaggi nel mese', 'Messages in the month'),
-    legQuota: tr('Colore: giorni con messaggi nell\'ora', 'Colour: days with messages in the hour'),
-    legNumero: tr('Numero: messaggi in media in quei giorni', 'Number: mean messages on those days'),
+    legQuota: tr('Giorni con messaggi nell\'ora', 'Days with messages in the hour'),
+    legNumero: tr('Il numero è la media dei messaggi in quei giorni', 'The number is the mean of the messages on those days'),
     grigliaNota: tr('Messaggi in media nei giorni con messaggi in quell\'ora', 'Mean messages on days with messages in that hour'),
     meseNota: tr('Messaggi per ora', 'Messages per hour'),
     progettiNota: tr('Messaggi a Claude per progetto e mese', 'Messages to Claude by project and month'),
@@ -325,11 +326,11 @@ const dataSola = k => dataLunga(k).replace(/^\S+ /, '');
 // "dal 9 novembre", "dall'8 novembre"
 const conArticolo = (preposizione, data) => preposizione + (/^(8|11) /.test(data) ? 'l\'' : ' ') + data;
 // da quando ci sono i dati e, dove non arrivano a oggi, fino a quando
-function datiDal(primo) {
+function periodoDati(primo) {
   const a = dataSola(misura.ultimo);
   const da = conClaude() && primo.slice(0, 4) === misura.ultimo.slice(0, 4) ? dataSola(primo).replace(/ \d+$/, '') : dataSola(primo);
-  if (lingua === 'en') return conClaude() ? `data from ${da} to ${a}` : `data since ${da}`;
-  return `dati ${conArticolo('dal', da)}${conClaude() ? ` ${conArticolo('al', a)}` : ''}`;
+  if (lingua === 'en') return conClaude() ? `from ${da} to ${a}` : `since ${da}`;
+  return `${conArticolo('dal', da)}${conClaude() ? ` ${conArticolo('al', a)}` : ''}`;
 }
 
 function testiFissi() {
@@ -382,7 +383,7 @@ function mesiPeriodo(primo, ultimo) {
   return Array.from({ length: 12 }, (_, i) => chiave(new Date(Date.UTC(a, m + i, 1, 12))).slice(0, 7))
     .filter(k => k >= primo.slice(0, 7) && k <= ultimo.slice(0, 7));
 }
-// con un anno solo i 12 mesi sono quell'anno: niente pulsanti, e il suo nome sta davanti ai numeri
+// con un anno solo i 12 mesi sono quell'anno: niente pulsanti, e il suo nome sta nella riga dei numeri
 const unAnno = oggi.startsWith(`${INIZIO}-`);
 const nomeDelMese = (mese, opzioni) => new Intl.DateTimeFormat(locale(), { ...opzioni, timeZone: 'UTC' }).format(daChiave(`${mese}-01`));
 // nome del mese i dell'elenco; con mesi di due anni diversi l'anno sta sul primo e su ogni gennaio
@@ -408,7 +409,8 @@ function numeri() {
   const g = giorni.length;
   const b = x => `<b>${cifra(x)}</b>`;
   const inGiorni = lingua === 'it' ? `in ${b(g)} ${g === 1 ? 'giorno' : 'giorni'}` : `on ${b(g)} ${g === 1 ? 'day' : 'days'}`;
-  $('#sintesi').innerHTML = `${unAnno ? `${INIZIO}: ` : ''}${b(n)} ${misura.cosa(n)[lingua]} ${inGiorni}${conClaude() ? `, ${datiDal(primo)}` : ''}`;
+  const quando = conClaude() ? `, ${periodoDati(primo)}` : unAnno ? ` ${lingua === 'it' ? 'nel' : 'in'} ${INIZIO}` : '';
+  $('#sintesi').innerHTML = `${b(n)} ${misura.cosa(n)[lingua]} ${inGiorni}${quando}`;
 }
 
 const livello = (n, gradini) => gradini.filter(s => n >= s).length;
@@ -430,6 +432,13 @@ function giorniMese(k) {
   return elenco;
 }
 
+// "a gennaio", "da aprile ad agosto"
+function inMesi(primo, ultimo) {
+  if (lingua === 'en') return primo === ultimo ? `in ${primo}` : `from ${primo} to ${ultimo}`;
+  const a = `${ultimo.startsWith('a') ? 'ad' : 'a'} ${ultimo}`;
+  return primo === ultimo ? a : `da ${primo} ${a}`;
+}
+
 // il periodo a mesi, come un calendario da muro. I mesi futuri o prima dei dati non ci sono; quelli
 // senza attivita' stanno in una riga, perche' un salto da marzo a settembre passerebbe inosservato
 function calendario() {
@@ -439,15 +448,14 @@ function calendario() {
   let fermi = [];
   const scriviFermi = () => {
     if (!fermi.length) return;
-    const estremi = fermi.length > 1 ? `${fermi[0]} - ${fermi[fermi.length - 1]}` : fermi[0];
-    parti.push(`<p class="tenue fermi">${estremi}: ${nessuna}</p>`);
+    parti.push(`<p class="tenue fermi">${maiuscola(nessuna)} ${inMesi(fermi[0], fermi[fermi.length - 1])}</p>`);
     fermi = [];
   };
   mesiPeriodo(misura.primo, misura.ultimo).forEach((mese, i, elenco) => {
-    const nome = maiuscola(nomeMese(elenco, i, 'long'));
     const giorni = giorniMese(`${mese}-01`);
-    if (!giorni.some(k => misura.attivita.has(k))) { fermi.push(nome); return; }
+    if (!giorni.some(k => misura.attivita.has(k))) { fermi.push(nomeMese(elenco, i, 'long')); return; }
     scriviFermi();
+    const nome = maiuscola(nomeMese(elenco, i, 'long'));
     parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}`
       + giorni.map(k => {
         const totale = somma(misura.attivita.get(k));
@@ -493,7 +501,7 @@ function dettaglio() {
   $('#giorno-titolo').textContent = maiuscola(nomeDelMese(scelto.slice(0, 7), { month: 'long', year: 'numeric' }));
   // un mese in cui i dati iniziano o si fermano e' tagliato: la nota dice perche'
   const tagliato = !giorni[0].endsWith('-01') || (scelto.slice(0, 7) === ultimo.slice(0, 7) && ultimo < oggi);
-  $('#giorno-nota').textContent = `${misura.meseNota[lingua]}, ${t('giornoPerGiorno')}${tagliato ? `; ${datiDal(primo)}` : ''}.`;
+  $('#giorno-nota').textContent = `${misura.meseNota[lingua]}, ${t('giornoPerGiorno')}${tagliato ? `, ${periodoDati(primo)}` : ''}.`;
   legenda('#legenda-giorno', misura.legOra[lingua], misura.testiOra || intervalli(gradiniOra), legSegnato()
     + (giorni.some(k => tipo(k) === 'parziale') ? `<span><i class="campione permesso"></i>${t('legPermesso')}</span>` : ''));
 }
@@ -585,8 +593,7 @@ function cellaGriglia(g, c) {
 
 function griglia() {
   const periodo = giorniPeriodo();
-  $('#griglia-nota').textContent = `${misura.grigliaNota[lingua]}, ${t('perOra')}, ${suSettimane(periodo.length)}`
-    + `${conClaude() ? `; ${datiDal(misura.primo)}` : ''}.`;
+  $('#griglia-nota').textContent = `${misura.grigliaNota[lingua]}, ${t('perOra')}, ${suSettimane(periodo.length)}.`;
   $('#ore').innerHTML = calcolaGriglia(periodo).map((riga, g) => nomiRiga(g + 1, nomeGiorno(g, 'short'))
     + riga.map((c, h) => {
       const { numero, testo } = cellaGriglia(g, c);
@@ -610,8 +617,8 @@ function mediaGiorni(periodo) {
     if (totali.length) {
       const media = misura.scriviGiorno(misura.arrotonda(somma(totali) / totali.length));
       valore = media + misura.unita;
-      frase = `${t('inMedia')} ${media} ${misura.unitaEstesa[lingua]}, ${t('in')} ${nGiorni(g, totali.length)} ${t('su')} ${giorni.length}`;
-      esempi.push({ saltati: totali.length < giorni.length, testo: `${nome.textContent} ${valore} ${quanti}: ${frase}` });
+      frase = `${media} ${misura.unitaEstesa[lingua]} ${t('inMedia')}, ${t('in')} ${nGiorni(g, totali.length)} ${t('su')} ${giorni.length}`;
+      esempi.push({ saltati: totali.length < giorni.length, testo: `${nome.textContent} ${valore} ${quanti} ${t('vuolDire')} ${frase}` });
     }
     nome.insertAdjacentHTML('beforeend', `<span class="media" title="${frase}">${valore && `<span>${valore}</span>`}<span class="su">${quanti}</span></span>`);
   });
@@ -656,7 +663,7 @@ function sezioneProgetti() {
       + `<span class="nome-corto">${nomeDelMese(m, { month: 'narrow' })}</span></span>`).join('')
     + righe.map((r, j) => disegna(r, j, '')).join('')
     + fondo.map((r, j) => disegna(r, righe.length + j, j ? ' fondo' : ' fondo primo')).join('');
-  $('#progetti-nota').textContent = `${misura.progettiNota[lingua]}; ${datiDal(primoProgetti)}.`;
+  $('#progetti-nota').textContent = `${misura.progettiNota[lingua]}, ${periodoDati(primoProgetti)}.`;
   legenda('#legenda-progetti', misura.legMese[lingua], misura.testiMese || intervalli(gradiniMese));
 }
 
