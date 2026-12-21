@@ -55,8 +55,8 @@ const TESTI = {
   somma: tr('somma', 'sum'),
   effettive: tr('ore effettive', 'actual hours'),
   come: tr('Come leggere', 'How to read'),
-  comeComune: tr('Ore di Roma. Un punto segna i festivi e i giorni liberi che cadono dal lunedì al venerdì. "Solo giorni feriali" toglie da numeri, griglia e progetti i weekend, i festivi e i giorni liberi interi.',
-    'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the numbers, the grid and the projects.'),
+  comeComune: tr('Ore di Roma. Un punto segna i festivi e i giorni liberi che cadono dal lunedì al venerdì. "Solo giorni feriali" toglie da tutta la pagina i weekend, i festivi e i giorni liberi interi.',
+    'Times are Rome time. A dot marks holidays and days off falling Monday to Friday. "Weekdays only" removes weekends, holidays and whole days off from the whole page.'),
   piede: tr('Codice su <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, licenza AGPL-3.0.',
     'Code on <a href="https://github.com/AlbGri/orari-commit">GitHub</a>, AGPL-3.0 licence.'),
   errore: tr('<b>Dati non disponibili</b>, riprova più tardi.', '<b>Data unavailable</b>, try again later.'),
@@ -458,9 +458,11 @@ function calendario() {
     const nome = maiuscola(nomeMese(elenco, i, 'long'));
     parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}`
       + giorni.map(k => {
-        const totale = somma(misura.attivita.get(k));
+        // un giorno tolto da "Solo giorni feriali" resta disegnato, vuoto e senza valore nel testo
+        const conta = inScelta(k);
+        const totale = conta ? somma(misura.attivita.get(k)) : 0;
         const n = totale && misura.arrotonda(totale);
-        const testo = [dataLunga(k), tipoTesto(k), n ? misura.testoGiorno(totale) : nessuna].filter(Boolean).join(', ');
+        const testo = [dataLunga(k), tipoTesto(k), conta && (n ? misura.testoGiorno(totale) : nessuna)].filter(Boolean).join(', ');
         return `<button type="button" class="giorno l${livello(n, misura.gradini)}${segnato(k) ? ' segnato' : ''}" data-g="${k}" `
           + `style="grid-column: ${giornoSettimana(k) + 1}" title="${testo}" aria-label="${testo}" `
           + `aria-pressed="${k === scelto}" tabindex="-1">${n ? misura.scriviGiorno(n) : ''}</button>`;
@@ -488,9 +490,10 @@ function dettaglio() {
     if (riga > 2 && giornoSettimana(k) === 0) parti.push(`<span class="pausa" style="grid-row: ${riga++}"></span>`);
     if (k === scelto) parti.push(`<span class="scelta" style="grid-area: ${riga} / 1 / auto / -1"></span>`);
     parti.push(nomiRiga(riga, nomeRigaMese(k), k === scelto ? 'scelto' : ''));
+    const conta = inScelta(k);
     for (let h = 0; h < 24; h++) {
-      const n = attivita.get(k)?.[h] || 0;
-      const testo = [dataBreve(k), tipoTesto(k), fasciaOra(h), n ? misura.testoOra(n) : misura.nessuna[lingua]].filter(Boolean).join(', ');
+      const n = conta ? attivita.get(k)?.[h] || 0 : 0;
+      const testo = [dataBreve(k), tipoTesto(k), fasciaOra(h), conta && (n ? misura.testoOra(n) : misura.nessuna[lingua])].filter(Boolean).join(', ');
       parti.push(cellaOra(riga, h, { numero: n, gradino: livello(n, gradiniOra), testo }, inPermesso(k, h) ? ' permesso' : ''));
     }
     riga++;
@@ -704,7 +707,7 @@ $('#mesi').onclick = e => {
     x.dataset.mese === 'tutti' ? !mesi.size : mesi.has(x.dataset.mese)));
   griglia();
 };
-$('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); sezioneProgetti(); };
+$('#feriali').onchange = e => { soloFeriali = e.target.checked; numeri(); griglia(); calendario(); dettaglio(); sezioneProgetti(); };
 $('#misura').onclick = e => {
   const b = e.target.closest('[data-misura]');
   if (!b) return;

@@ -10,7 +10,7 @@ Un commit dice quando è nato e non quanto tempo c'è voluto, e le ore sono una 
 
 - Il selettore fra commit, ore con Claude e messaggi a Claude, che cambia tutto quello che sta sotto
 - Una riga con il totale e i giorni con attività degli ultimi 12 mesi o, dal 2027, di un anno a scelta
-- L'interruttore "Solo giorni feriali", che toglie da numeri, griglia e progetti i weekend, i festivi e i giorni liberi
+- L'interruttore "Solo giorni feriali", che toglie da tutta la pagina i weekend, i festivi e i giorni liberi
 - La griglia giorno della settimana per ora, con il filtro dei mesi. Con i commit il numero è la percentuale dei giorni che ne hanno almeno uno in quell'ora. Con ore e messaggi il numero è la media dei giorni con attività in quell'ora, e il colore dice quanto sono frequenti
 - Il calendario dello stesso periodo diviso per mesi, con il totale del giorno in ogni casella e un punto sui festivi e sui giorni liberi dal lunedì al venerdì
 - Al clic su un giorno, il suo mese con una riga di 24 ore per ogni giorno e il valore di ogni ora, che sul telefono compare al tocco. Un secondo clic sul giorno o "Chiudi" lo richiude

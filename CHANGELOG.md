@@ -1,5 +1,8 @@
 # Changelog
 
+## 2026-12-21
+- "Solo giorni feriali" svuota anche il calendario e il mese del giorno scelto: weekend, festivi e giorni liberi restano al loro posto, senza valori
+
 ## 2026-12-19
 - La pagina si chiama "Orari dei miei progetti" e accanto ai commit ha due misure nuove, le ore con Claude dall'8 novembre e i messaggi che gli scrivo dal 16 novembre. Un selettore cambia numeri, griglia, calendario e mese
 - In fondo c'è la sezione "Progetti", con il totale e i mesi di ogni progetto. Tornano quindi i nomi, tolti l'11 dicembre, e quelli che non nomino hanno un numero
