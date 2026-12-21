@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-21T12:00:59Z",
+  "aggiornato": "2026-12-21T18:21:53Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00"},
@@ -1025,6 +1025,18 @@
     {"repo": "ro", "sha": "83f421ec04bf7820479a817c20a6f58fbf55a392", "autore": "2026-12-20T14:00:49+01:00"},
     {"repo": "pages", "sha": "d5b1ecde20151078c9c70462999ffbd8ae80e135", "autore": "2026-12-20T15:28:23+01:00"},
     {"repo": "pages", "sha": "61042aa0bce972f3d13ce61481599705358d33af", "autore": "2026-12-20T16:13:18+01:00"},
-    {"repo": "pages", "sha": "10845176bd681fdd4267f67fe73bf965b9b742f1", "autore": "2026-12-20T16:48:32+01:00"}
+    {"repo": "pages", "sha": "10845176bd681fdd4267f67fe73bf965b9b742f1", "autore": "2026-12-20T16:48:32+01:00"},
+    {"repo": "ro", "sha": "78318d56dba05817b4fc0d577472b561586fdf71", "autore": "2026-12-21T13:39:07+01:00"},
+    {"repo": "ro", "sha": "dbca274f0ad750b6e1d55f58970ae5c2c707c522", "autore": "2026-12-21T13:42:40+01:00"},
+    {"repo": "ro", "sha": "41c3f2af36ff415a691cf5cfbceaa865d186369d", "autore": "2026-12-21T13:45:22+01:00"},
+    {"repo": "ro", "sha": "2ac12564ccb059c92c1db8128a4a4966aae84f1e", "autore": "2026-12-21T13:57:00+01:00"},
+    {"repo": "pages", "sha": "410cd4a59274ef2da03931a693edd595ec5b0c2d", "autore": "2026-12-21T16:07:56+01:00"},
+    {"repo": "pages", "sha": "d745b6757cbb939741f3251c53355bcdd2853454", "autore": "2026-12-21T16:29:09+01:00"},
+    {"repo": "pages", "sha": "793acc3276d61dcccf9e6f936244e626ff1d6155", "autore": "2026-12-21T16:43:18+01:00"},
+    {"repo": "pages", "sha": "5c0a27a90dd53a4f5e7eb2130ad4f413aa7192b9", "autore": "2026-12-21T17:12:29+01:00"},
+    {"repo": "pages", "sha": "c8b3b6b8337706c3d0da86f50ddeb53418984f99", "autore": "2026-12-21T17:22:21+01:00"},
+    {"repo": "pages", "sha": "53ebc69a5bfac740fe7aa51f629a5e651d2dcaec", "autore": "2026-12-21T17:49:38+01:00"},
+    {"repo": "pages", "sha": "f46336e08b2e63f915ae0bae1a2e2b934cdfa7cb", "autore": "2026-12-21T19:03:12+01:00"},
+    {"repo": "orari-commit", "sha": "105edc8e267f889bc85507268e18c4ddad1c4bcc", "autore": "2026-12-21T19:21:13+01:00"}
   ]
 }
