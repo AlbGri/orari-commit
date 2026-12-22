@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-21T18:21:53Z",
+  "aggiornato": "2026-12-22T09:26:50Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00"},
@@ -1037,6 +1037,10 @@
     {"repo": "pages", "sha": "c8b3b6b8337706c3d0da86f50ddeb53418984f99", "autore": "2026-12-21T17:22:21+01:00"},
     {"repo": "pages", "sha": "53ebc69a5bfac740fe7aa51f629a5e651d2dcaec", "autore": "2026-12-21T17:49:38+01:00"},
     {"repo": "pages", "sha": "f46336e08b2e63f915ae0bae1a2e2b934cdfa7cb", "autore": "2026-12-21T19:03:12+01:00"},
-    {"repo": "orari-commit", "sha": "105edc8e267f889bc85507268e18c4ddad1c4bcc", "autore": "2026-12-21T19:21:13+01:00"}
+    {"repo": "orari-commit", "sha": "105edc8e267f889bc85507268e18c4ddad1c4bcc", "autore": "2026-12-21T19:21:13+01:00"},
+    {"repo": "pages", "sha": "f91c21be428127d1290d4af136d94c6072668fab", "autore": "2026-12-21T20:53:37+01:00"},
+    {"repo": "fotografia", "sha": "d9d528ed9d713d92b5e0c2b364910a88c0073576", "autore": "2026-12-22T01:32:46+01:00"},
+    {"repo": "fotografia", "sha": "959f7f0fdb4e7a4b500f1141843ee815d3a65ad0", "autore": "2026-12-22T02:07:14+01:00"},
+    {"repo": "fotografia", "sha": "736b5aba8bba164e12a03a676d17dfbd3372b2e4", "autore": "2026-12-22T02:31:48+01:00"}
   ]
 }
