@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-23T09:00:50Z",
+  "aggiornato": "2026-12-24T09:14:16Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00"},
@@ -1047,6 +1047,14 @@
     {"repo": "ro", "sha": "81ed0ed01f9a3d04b38b6b2fc404f67ec69104a1", "autore": "2026-12-22T13:50:53+01:00"},
     {"repo": "claude-github-monitor", "sha": "8013d11180519c18987b2745c1bd4adc10593e35", "autore": "2026-12-22T15:07:47+01:00"},
     {"repo": "claude-github-monitor", "sha": "78e77e28deec3546c65d09c73a902eb76e5bb78b", "autore": "2026-12-22T15:39:04+01:00"},
-    {"repo": "claude-github-monitor", "sha": "6a746e9b3435018cb0058721da8c9d96659fea71", "autore": "2026-12-22T17:25:27+01:00"}
+    {"repo": "claude-github-monitor", "sha": "6a746e9b3435018cb0058721da8c9d96659fea71", "autore": "2026-12-22T17:25:27+01:00"},
+    {"repo": "ro", "sha": "074617f57818d17a9239e9e733fe60c53d0fae55", "autore": "2026-12-23T17:55:25+01:00"},
+    {"repo": "claude-github-monitor", "sha": "86d6c19f44724f27823177eeb30faaa4faf7b241", "autore": "2026-12-23T18:20:25+01:00"},
+    {"repo": "claude-github-monitor", "sha": "8122a14f601ee0b5672836c225f1cce35a397453", "autore": "2026-12-23T18:20:25+01:00"},
+    {"repo": "ro", "sha": "0d335f1615bd45c29526133d4003de56a0b3ce77", "autore": "2026-12-23T18:47:29+01:00"},
+    {"repo": "ro", "sha": "d9bd5252edfb76af415924e76743be337d468dd5", "autore": "2026-12-23T19:12:54+01:00"},
+    {"repo": "ro", "sha": "1d30c147b687ecae3349368b4d226c3eaee0104f", "autore": "2026-12-23T19:32:51+01:00"},
+    {"repo": "claude-github-monitor", "sha": "d0ec31b8e2089674044f56733ba09e557be81f45", "autore": "2026-12-23T19:57:33+01:00"},
+    {"repo": "claude-github-monitor", "sha": "c1ac76193844f592b76f1fcfe53588d66c5ee01c", "autore": "2026-12-23T20:01:28+01:00"}
   ]
 }
