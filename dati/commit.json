@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-24T09:14:16Z",
+  "aggiornato": "2026-12-25T09:25:01Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00"},
@@ -1055,6 +1055,7 @@
     {"repo": "ro", "sha": "d9bd5252edfb76af415924e76743be337d468dd5", "autore": "2026-12-23T19:12:54+01:00"},
     {"repo": "ro", "sha": "1d30c147b687ecae3349368b4d226c3eaee0104f", "autore": "2026-12-23T19:32:51+01:00"},
     {"repo": "claude-github-monitor", "sha": "d0ec31b8e2089674044f56733ba09e557be81f45", "autore": "2026-12-23T19:57:33+01:00"},
-    {"repo": "claude-github-monitor", "sha": "c1ac76193844f592b76f1fcfe53588d66c5ee01c", "autore": "2026-12-23T20:01:28+01:00"}
+    {"repo": "claude-github-monitor", "sha": "c1ac76193844f592b76f1fcfe53588d66c5ee01c", "autore": "2026-12-23T20:01:28+01:00"},
+    {"repo": "ro", "sha": "7fc5403030399decaf6bec09171ef7a731181db3", "autore": "2026-12-24T12:48:35+01:00"}
   ]
 }
