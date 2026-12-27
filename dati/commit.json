@@ -1,5 +1,5 @@
 {
-  "aggiornato": "2026-12-26T08:57:56Z",
+  "aggiornato": "2026-12-27T09:19:55Z",
   "repo": {"claude-github-monitor": "https://github.com/AlbGri/claude-github-monitor", "controller-click-trainer": "https://github.com/AlbGri/controller-click-trainer", "datocrimine": "https://github.com/AlbGri/datocrimine", "digital-fingerprint": "https://github.com/AlbGri/digital-fingerprint", "esercizio-finestre-investimenti": "https://github.com/AlbGri/esercizio-finestre-investimenti", "follow-me": "https://github.com/AlbGri/follow-me", "fotografia": "https://github.com/AlbGri/fotografia", "fugit": "https://github.com/AlbGri/fugit", "lite-speech-to-text": "https://github.com/AlbGri/lite-speech-to-text", "orari-commit": "https://github.com/AlbGri/orari-commit", "pages": "https://codeberg.org/AlbGri/pages", "raspi-homelab": "https://github.com/AlbGri/raspi-homelab", "ro": "https://github.com/AlbGri/ro", "trasparenza-comuni": "https://github.com/AlbGri/trasparenza-comuni"},
   "commit": [
     {"repo": "controller-click-trainer", "sha": "1af2f30912ef1b52eb927226fe2aff4a7429e2ee", "autore": "2026-02-01T18:33:41+01:00"},
@@ -1057,6 +1057,26 @@
     {"repo": "claude-github-monitor", "sha": "d0ec31b8e2089674044f56733ba09e557be81f45", "autore": "2026-12-23T19:57:33+01:00"},
     {"repo": "claude-github-monitor", "sha": "c1ac76193844f592b76f1fcfe53588d66c5ee01c", "autore": "2026-12-23T20:01:28+01:00"},
     {"repo": "ro", "sha": "7fc5403030399decaf6bec09171ef7a731181db3", "autore": "2026-12-24T12:48:35+01:00"},
-    {"repo": "ro", "sha": "b7b89223937d4baaf216c135d9a714f571b710d8", "autore": "2026-12-25T17:52:19+01:00"}
+    {"repo": "ro", "sha": "b7b89223937d4baaf216c135d9a714f571b710d8", "autore": "2026-12-25T17:52:19+01:00"},
+    {"repo": "ro", "sha": "1a7ac4a8574627d083e1dbe508d37d005e8cf1cc", "autore": "2026-12-26T14:28:00+01:00"},
+    {"repo": "pages", "sha": "99272024ab4f4ffd9890f9439ffb8367ba372585", "autore": "2026-12-26T14:54:11+01:00"},
+    {"repo": "pages", "sha": "bff2c824608a8ae684d8f8dcec23c21d1ed97b56", "autore": "2026-12-26T15:39:13+01:00"},
+    {"repo": "pages", "sha": "0384c74ccfd4c1f35b98f68f4eb8f703ab60c27a", "autore": "2026-12-26T15:39:17+01:00"},
+    {"repo": "pages", "sha": "c61b3098611a4e17b4a0c9c4765f8dffddf0af29", "autore": "2026-12-26T15:53:21+01:00"},
+    {"repo": "pages", "sha": "4edd894e87fb1001a9ed3314e4c0c07581c7a1e9", "autore": "2026-12-26T15:53:24+01:00"},
+    {"repo": "pages", "sha": "bdb08b2935bd0299f39a7905c1d3b97814ef6e5f", "autore": "2026-12-26T16:37:30+01:00"},
+    {"repo": "pages", "sha": "2bd137e836f2d487120f16646c433a3a3ba59930", "autore": "2026-12-26T16:42:00+01:00"},
+    {"repo": "pages", "sha": "ad526a4c7a129f5a904a1d4b22747c4dac025df9", "autore": "2026-12-26T16:52:31+01:00"},
+    {"repo": "pages", "sha": "211e8243020df0f4bc20cdaf2be83e10ed914ab2", "autore": "2026-12-26T17:06:03+01:00"},
+    {"repo": "pages", "sha": "2f035bf1bd7fa4a51818c6505c251f284a831a8d", "autore": "2026-12-26T17:11:07+01:00"},
+    {"repo": "pages", "sha": "5f6c4828f00de807cf84454903e8b2f324ce67b5", "autore": "2026-12-26T17:16:54+01:00"},
+    {"repo": "pages", "sha": "5c61008372ebab0ab49293bc86b192ca37c7e291", "autore": "2026-12-26T17:23:17+01:00"},
+    {"repo": "pages", "sha": "128d2224fede52ffa0474b802e04de9e970e9244", "autore": "2026-12-26T17:42:32+01:00"},
+    {"repo": "pages", "sha": "5b79123a1e948ef5b3ef8b9a7bf76521b6f3a5ea", "autore": "2026-12-26T17:45:26+01:00"},
+    {"repo": "pages", "sha": "42693eda725bcab1453abe9223c2090f9fd80ab1", "autore": "2026-12-26T17:48:52+01:00"},
+    {"repo": "pages", "sha": "0ab5300bed0d5bc07d2958b8cd2c08c1c43f06f1", "autore": "2026-12-26T17:49:11+01:00"},
+    {"repo": "pages", "sha": "275af6ecbdf382f66938a78b38c5c0c42476c3b3", "autore": "2026-12-26T18:14:00+01:00"},
+    {"repo": "pages", "sha": "5b555b7eaebbe29784b9b2311a2dbcabbd8cdc1d", "autore": "2026-12-26T18:14:08+01:00"},
+    {"repo": "ro", "sha": "b4d8569559c36bdd615aba557fd6606f2fb7fdf1", "autore": "2026-12-26T18:46:21+01:00"}
   ]
 }
