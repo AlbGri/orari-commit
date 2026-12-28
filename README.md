@@ -2,7 +2,7 @@
 
 Pagina che mostra quando mi dedico ai miei progetti personali. È su https://orari-commit.albgri.com/, con una riserva su https://albgri.github.io/orari-commit/.
 
-Conta i commit dal 1° gennaio 2026, le ore con Claude, l'intelligenza artificiale con cui scrivo il codice, dall'8 novembre 2026 e i messaggi che gli scrivo dal 16 novembre 2026.
+Conta i commit dal 1° gennaio 2026, le ore con Claude, l'intelligenza artificiale con cui scrivo il codice, dall'11 novembre 2026 e i messaggi che gli scrivo dal 16 novembre 2026.
 
 Un commit dice quando è nato e non quanto tempo c'è voluto, e le ore sono una stima ricavata dagli orari dei messaggi. La pagina descrive un'abitudine e non ha valore di prova.
 

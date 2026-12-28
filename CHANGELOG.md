@@ -4,6 +4,8 @@
 - Le date accanto al totale e alla tabella dei progetti seguono il periodo scelto, anche con gli anni dal 2027 in poi
 - Nei primi giorni dell'anno, finché non arrivano i dati nuovi, la pagina lo scrive al posto di uno zero
 - Il calendario dei commit si ferma all'ultimo giorno raccolto. Prima i giorni non ancora raccolti sembravano senza commit
+- Le ore con Claude partono dall'11 novembre. Nei tre giorni prima mancavano delle conversazioni e le ore erano più basse del vero
+- Nelle ore entrano anche le conferme che do agli agenti, le copie di Claude che lavorano in parallelo. Il 24 e il 25 dicembre passano insieme da 4 a 9,6 ore
 
 ## 2026-12-21
 - "Solo giorni feriali" svuota anche il calendario e il mese del giorno scelto: weekend, festivi e giorni liberi restano al loro posto, senza valori
