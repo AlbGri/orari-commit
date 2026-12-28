@@ -14,7 +14,7 @@ Un commit dice quando è nato e non quanto tempo c'è voluto, e le ore sono una 
 - La griglia giorno della settimana per ora, con il filtro dei mesi. Con i commit il numero è la percentuale dei giorni che ne hanno almeno uno in quell'ora. Con ore e messaggi il numero è la media dei giorni con attività in quell'ora, e il colore dice quanto sono frequenti
 - Il calendario dello stesso periodo diviso per mesi, con il totale del giorno in ogni casella e un punto sui festivi e sui giorni liberi dal lunedì al venerdì
 - Al clic su un giorno, il suo mese con una riga di 24 ore per ogni giorno e il valore di ogni ora, che sul telefono compare al tocco. Un secondo clic sul giorno o "Chiudi" lo richiude
-- La tabella dei progetti, con il totale e i mesi di ognuno. Quelli che non nomino hanno un numero al posto del nome
+- La tabella dei progetti, con il totale e i mesi di ognuno. Quelli che non nomino hanno un numero al posto del nome. Al clic su un nome si aprono i suoi giorni, in un calendario come quello sopra
 
 Le ore sono quelle di Roma. La pagina è in italiano e in inglese.
 

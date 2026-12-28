@@ -9,7 +9,7 @@
 .cal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 22px; align-items: start; margin-top: 8px; }
 .mese { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; }
 .mese .nome { grid-column: 1 / -1; font-size: .92rem; font-weight: 700; }
-.mese .gs { font-size: .75rem; line-height: 1.5; text-align: center; color: var(--muted); }
+.mese .iniziale { font-size: .75rem; line-height: 1.5; text-align: center; color: var(--muted); }
 .fermi { grid-column: 1 / -1; margin: 0; }
 /* riga e colonna sotto il mouse: dietro le celle, si vede negli spazi fra l'una e l'altra */
 .croce, .scelta { pointer-events: none; margin: -1px; border-radius: 3px; background-color: color-mix(in srgb, var(--accent) 45%, var(--bg)); }
@@ -21,8 +21,9 @@
   font: .75rem/1 var(--sans); font-variant-numeric: tabular-nums; overflow: hidden; }
 .l4, .l5 { --segno: var(--surface); }
 /* quadrata finche' la colonna e' stretta, poi bassa: su uno schermo largo il calendario resta compatto */
-.giorno { width: 100%; aspect-ratio: 1; max-height: 34px; cursor: pointer; }
-.giorno:hover { border-color: var(--ink); }
+.giorno { width: 100%; aspect-ratio: 1; max-height: 34px; }
+button.giorno { cursor: pointer; }
+button.giorno:hover { border-color: var(--ink); }
 .giorno[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 1px; }
 /* cinque gradini della scala sequenziale, uguali in griglia, calendario e striscia del mese */
 .l1 { background-color: var(--seq1); }
@@ -86,21 +87,29 @@
 .punto { display: inline-block; width: 5px; height: 5px; margin-left: 4px; vertical-align: middle; border-radius: 50%; background-color: var(--ink); }
 .legenda .punto { margin: 0; }
 
-/* progetti per mese: righe e celle della griglia, con i nomi larghi quanto serve; totali senza riquadro */
-.pesi { gap: 3px; grid-template-columns: max-content 4.2em repeat(var(--mesi), minmax(0, 3.6em)); font-size: 1rem; }
+/* progetti per mese: righe e celle della griglia, con i nomi larghi quanto serve; totali senza riquadro.
+   L'ultima colonna, vuota, porta la griglia a tutta larghezza per i giorni del progetto aperto */
+.pesi { gap: 3px; grid-template-columns: max-content 4.2em repeat(var(--mesi), minmax(0, 3.6em)) minmax(0, 1fr); font-size: 1rem; }
 .pesi .ora { height: 22px; }
 .pesi .gs { padding-right: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.3; color: var(--ink); }
 .pesi .h { padding: 0 0 3px; font-size: .88rem; }
 .pesi .nome-corto { display: none; }
 .pesi :is(.intero, .fondo) { border: 0; background: none; font-weight: 700; }
 .pesi .intero { font-size: .95rem; }
+.nome-progetto { padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
+/* contorno al posto del grassetto, che allargherebbe la colonna e sposterebbe la tabella */
+.nome-progetto[aria-expanded="true"] { -webkit-text-stroke: .5px var(--ink); }
+/* il fondo copre la colonna evidenziata dal mouse, che attraversa la tabella */
+.giorni-progetto { grid-area: var(--g) / 1 / auto / -1; padding: 2px 0 14px; background-color: var(--bg); color: var(--ink);
+  font-size: 1rem; line-height: 1.5; }
 /* filetto fra i progetti e le somme */
 .pesi .ora.primo { height: 26px; }
 .pesi .primo { border-top: 1px solid var(--muted); border-radius: 0; }
 .pesi .gs.primo { align-self: stretch; line-height: 25px; }
 
 /* sul telefono: la cella toccata e il fumetto con il suo testo */
-.ora.toccata { position: relative; z-index: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
+.toccata { position: relative; z-index: 1; outline: 2px solid var(--ink); outline-offset: 1px; }
 .punta.fumetto { z-index: 2; max-width: calc(100vw - 32px); white-space: normal; }
 
 .come { margin-top: 8px; }
@@ -130,7 +139,7 @@
   .media { flex-direction: column; gap: 4px; align-items: center; font-size: .75rem; }
   .nome-media { display: block; grid-area: 26 / 1; padding-top: 4px; }
   /* con piu' di 6 mesi le caselle dei progetti sono troppo strette per il numero: resta al tocco, tranne il totale */
-  .pesi { gap: 2px; grid-template-columns: minmax(8.2em, max-content) 3.4em repeat(var(--mesi), minmax(0, 3.6em)); font-size: .85rem; }
+  .pesi { gap: 2px; grid-template-columns: minmax(8.2em, max-content) 3.4em repeat(var(--mesi), minmax(0, 3.6em)) minmax(0, 1fr); font-size: .85rem; }
   .pesi.fitti { grid-template-columns: minmax(0, 8.2em) 3em repeat(var(--mesi), minmax(0, 1fr)); }
   .pesi .ora { height: 20px; }
   .pesi .gs { padding-right: 4px; }

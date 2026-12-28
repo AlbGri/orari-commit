@@ -314,6 +314,7 @@ let misura = MISURE.commit;
 let anno = null; // null = ultimi 12 mesi, cosi' a gennaio la pagina non riparte vuota
 let soloFeriali = false;
 let scelto = null;
+let progetto = null; // progetto con i giorni aperti sotto la sua riga
 let mesi = new Set(); // mesi scelti per la griglia, "AAAA-MM"; vuoto = tutti quelli del periodo
 
 const inScelta = k => !soloFeriali || feriale(k);
@@ -447,41 +448,50 @@ function inMesi(primo, ultimo) {
   return primo === ultimo ? a : `da ${primo} ${a}`;
 }
 
-// il periodo a mesi, come un calendario da muro. I mesi futuri o prima dei dati non ci sono; quelli
-// senza attivita' stanno in una riga, perche' un salto da marzo a settembre passerebbe inosservato
-function calendario() {
-  const nessuna = misura.nessuna[lingua];
-  const iniziali = Array.from({ length: 7 }, (_, i) => `<span class="gs">${nomeGiorno(i, 'narrow')}</span>`).join('');
+// il periodo a mesi, come un calendario da muro, per il totale o per un progetto. I mesi futuri o prima dei
+// dati non ci sono; quelli senza attivita' stanno in una riga, perche' un salto da marzo a settembre
+// passerebbe inosservato
+function mesiMuro(primo, attivi, casella) {
+  const iniziali = Array.from({ length: 7 }, (_, i) => `<span class="iniziale">${nomeGiorno(i, 'narrow')}</span>`).join('');
   const parti = [];
   let fermi = [];
   const scriviFermi = () => {
     if (!fermi.length) return;
-    parti.push(`<p class="tenue fermi">${maiuscola(nessuna)} ${inMesi(fermi[0], fermi[fermi.length - 1])}</p>`);
+    parti.push(`<p class="tenue fermi">${maiuscola(misura.nessuna[lingua])} ${inMesi(fermi[0], fermi[fermi.length - 1])}</p>`);
     fermi = [];
   };
-  mesiPeriodo(misura.primo, misura.ultimo).forEach((mese, i, elenco) => {
-    const giorni = giorniMese(`${mese}-01`);
-    if (!giorni.some(k => misura.attivita.has(k))) { fermi.push(nomeMese(elenco, i, 'long')); return; }
+  mesiPeriodo(primo, misura.ultimo).forEach((mese, i, elenco) => {
+    const giorni = giorniMese(`${mese}-01`).filter(k => k >= primo);
+    if (!giorni.some(k => attivi.get(k))) { fermi.push(nomeMese(elenco, i, 'long')); return; }
     scriviFermi();
     const nome = maiuscola(nomeMese(elenco, i, 'long'));
-    parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}`
-      + giorni.map(k => {
-        // un giorno tolto da "Solo giorni feriali" resta disegnato, vuoto e senza valore nel testo
-        const conta = inScelta(k);
-        const totale = conta ? somma(misura.attivita.get(k)) : 0;
-        const n = totale && misura.arrotonda(totale);
-        const testo = [dataLunga(k), tipoTesto(k), conta && (n ? misura.testoGiorno(totale) : nessuna)].filter(Boolean).join(', ');
-        return `<button type="button" class="giorno l${livello(n, misura.gradini)}${segnato(k) ? ' segnato' : ''}" data-g="${k}" `
-          + `style="grid-column: ${giornoSettimana(k) + 1}" title="${testo}" aria-label="${testo}" `
-          + `aria-pressed="${k === scelto}" tabindex="-1">${n ? misura.scriviGiorno(n) : ''}</button>`;
-      }).join('') + '</div>');
+    parti.push(`<div class="mese" role="group" aria-label="${nome}"><span class="nome">${nome}</span>${iniziali}${giorni.map(casella).join('')}</div>`);
   });
   scriviFermi();
+  return parti.join('');
+}
+
+// attributi e numero della casella di un giorno. Un giorno tolto da "Solo giorni feriali" resta disegnato,
+// vuoto e senza valore nel testo
+function casellaGiorno(k, valore) {
+  const conta = inScelta(k);
+  const totale = conta ? valore : 0;
+  const n = totale && misura.arrotonda(totale);
+  const testo = [dataLunga(k), tipoTesto(k), conta && (n ? misura.testoGiorno(totale) : misura.nessuna[lingua])].filter(Boolean).join(', ');
+  return { numero: n ? misura.scriviGiorno(n) : '', attributi: `class="giorno l${livello(n, misura.gradini)}${segnato(k) ? ' segnato' : ''}" `
+    + `style="grid-column: ${giornoSettimana(k) + 1}" title="${testo}" aria-label="${testo}"` };
+}
+const legendaGiorni = dove => legenda(dove, misura.legGiorno[lingua], misura.testiGradini || intervalli(misura.gradini), legSegnato());
+
+function calendario() {
   const cal = $('#cal');
-  cal.innerHTML = parti.join('');
+  cal.innerHTML = mesiMuro(misura.primo, misura.attivita, k => {
+    const { numero, attributi } = casellaGiorno(k, somma(misura.attivita.get(k)));
+    return `<button type="button" ${attributi} data-g="${k}" aria-pressed="${k === scelto}" tabindex="-1">${numero}</button>`; // stile:consentito, e' una casella
+  });
   const primoFuoco = cal.querySelector('[aria-pressed="true"]') || cal.querySelector('.giorno');
   if (primoFuoco) primoFuoco.tabIndex = 0;
-  legenda('#legenda-cal', misura.legGiorno[lingua], misura.testiGradini || intervalli(misura.gradini), legSegnato());
+  legendaGiorni('#legenda-cal');
 }
 
 // il mese del giorno scelto, una riga di 24 ore per giorno; le ore sopra e sotto, perche' le righe sono tante
@@ -639,7 +649,8 @@ function mediaGiorni(periodo) {
 }
 
 // una riga per progetto: il totale, che da' l'ordine, e i mesi. In fondo la somma e, per le ore,
-// quelle effettive, perche' due progetti insieme contano tutti e due il loro tempo
+// quelle effettive, perche' due progetti insieme contano tutti e due il loro tempo. Il progetto aperto ha
+// i suoi giorni sotto la riga, senza il mese ora per ora: per ore e messaggi si pubblica solo il totale del giorno
 function sezioneProgetti() {
   const { attivita, progetti, primoProgetti, ultimo, arrotonda, gradiniMese } = misura;
   const elenco = mesiPeriodo(primoProgetti, ultimo);
@@ -653,28 +664,40 @@ function sezioneProgetti() {
     });
     return { nome, valori };
   };
-  const righe = [...progetti].map(([id, giorni]) => riga(/^\d+$/.test(id) ? `${t('progetto')} ${id}` : id, giorni))
+  const righe = [...progetti].map(([id, giorni]) => ({ id, giorni, ...riga(/^\d+$/.test(id) ? `${t('progetto')} ${id}` : id, giorni) }))
     .filter(r => r.valori[0]).sort((a, b) => b.valori[0] - a.valori[0]);
   $('#progetti').hidden = !righe.length;
   if (!righe.length) return;
   const conOre = misura === MISURE.ore;
   const fondo = [{ nome: t(conOre ? 'somma' : 'totale'), valori: righe[0].valori.map((_, i) => somma(righe.map(r => r.valori[i]))) }];
   if (conOre) fondo.push(riga(t('effettive'), new Map([...attivita].map(([k, ore]) => [k, somma(ore)]))));
-  const disegna = (r, j, classe) => `<span class="gs${classe}" style="--g: ${j + 2}">${r.nome}</span>` + r.valori.map((totale, i) => {
-    const n = totale && arrotonda(totale);
-    const quando = i ? nomeDelMese(elenco[i - 1], { month: 'long', year: 'numeric' }) : t(r === fondo[0] && !conOre ? 'interoPeriodo' : 'totale');
-    return cellaOra(j + 2, i, { numero: n && misura.scriviMese(n), gradino: i && !classe ? livello(n, gradiniMese) : 0,
-      testo: `${r.nome}, ${quando}, ${n ? misura.testoMese(n) : misura.nessuna[lingua]}` }, `${i ? '' : ' intero'}${classe}`);
-  }).join('');
+  const aperto = righe.findIndex(r => r.id === progetto);
+  const giorniAperti = ({ nome, giorni }) => `<div class="giorni-progetto" role="group" aria-label="${nome}" style="--g: ${aperto + 3}"><div class="cal">`
+    + mesiMuro(primoProgetti, giorni, k => {
+      const { numero, attributi } = casellaGiorno(k, giorni.get(k) || 0);
+      return `<span role="img" ${attributi}>${numero}</span>`;
+    }) + '</div><div class="legenda" id="legenda-progetto"></div></div>';
+  const disegna = (r, j, classe) => {
+    const g = j + 2 + (aperto >= 0 && j > aperto);
+    const nome = r.id ? `<button type="button" class="gs nome-progetto" data-p="${r.id}" aria-expanded="${j === aperto}" style="--g: ${g}">${r.nome}</button>` // stile:consentito, e' un nome che si apre
+      : `<span class="gs${classe}" style="--g: ${g}">${r.nome}</span>`;
+    return nome + r.valori.map((totale, i) => {
+      const n = totale && arrotonda(totale);
+      const quando = i ? nomeDelMese(elenco[i - 1], { month: 'long', year: 'numeric' }) : t(r === fondo[0] && !conOre ? 'interoPeriodo' : 'totale');
+      return cellaOra(g, i, { numero: n && misura.scriviMese(n), gradino: i && !classe ? livello(n, gradiniMese) : 0,
+        testo: `${r.nome}, ${quando}, ${n ? misura.testoMese(n) : misura.nessuna[lingua]}` }, `${i ? '' : ' intero'}${classe}`);
+    }).join('') + (j === aperto ? giorniAperti(r) : '');
+  };
   const box = $('#pesi');
   box.style.setProperty('--mesi', elenco.length);
   box.classList.toggle('fitti', elenco.length > 6);
-  box.dataset.righe = 1 + righe.length + fondo.length;
+  box.dataset.righe = 1 + righe.length + fondo.length + (aperto >= 0);
   box.innerHTML = `<span class="h" style="--g: 1; --h: 2">${t('totale')}</span>`
     + elenco.map((m, i) => `<span class="h" style="--g: 1; --h: ${i + 3}"><span class="nome-lungo">${nomeMese(elenco, i, 'short')}</span>`
       + `<span class="nome-corto">${nomeDelMese(m, { month: 'narrow' })}</span></span>`).join('')
     + righe.map((r, j) => disegna(r, j, '')).join('')
     + fondo.map((r, j) => disegna(r, righe.length + j, j ? ' fondo' : ' fondo primo')).join('');
+  if (aperto >= 0) legendaGiorni('#legenda-progetto');
   $('#progetti-nota').textContent = `${misura.progettiNota[lingua]}, ${periodoDati(primoProgetti)}.`;
   legenda('#legenda-progetti', misura.legMese[lingua], misura.testiMese || intervalli(gradiniMese));
 }
@@ -730,7 +753,7 @@ $('#misura').onclick = e => {
 // al passaggio del mouse riga e colonna della cella si evidenziano dietro le celle, fino ai nomi dei
 // giorni e all'ora: guidano l'occhio lungo righe lunghe; nella finestra stretta la griglia e' girata e corta
 const stretta = matchMedia('(max-width: 760px)');
-function croce(box) {
+function croce(box, fine = -1) {
   const el = $(box);
   const togli = () => el.querySelectorAll('.croce').forEach(x => x.remove());
   el.addEventListener('mouseover', e => {
@@ -738,7 +761,7 @@ function croce(box) {
     const c = e.target.closest('.ora, .gs');
     if (!c || stretta.matches) return;
     const colonna = c.style.getPropertyValue('--h');
-    let parti = `<span class="croce" style="grid-area: ${c.style.getPropertyValue('--g')} / 1 / auto / -1"></span>`;
+    let parti = `<span class="croce" style="grid-area: ${c.style.getPropertyValue('--g')} / 1 / auto / ${fine}"></span>`;
     if (colonna) parti += `<span class="croce" style="grid-area: 1 / ${colonna} / span ${el.dataset.righe}"></span>`;
     el.insertAdjacentHTML('afterbegin', parti);
   });
@@ -746,7 +769,7 @@ function croce(box) {
 }
 croce('#ore');
 croce('#striscia');
-croce('#pesi');
+croce('#pesi', -2); // l'ultima colonna e' vuota, serve ai giorni del progetto aperto
 
 // sul telefono il title non compare: al tocco il testo della cella va in un fumetto sopra di essa,
 // che resta finche' non si tocca altrove; un secondo tocco sulla cella lo chiude
@@ -757,7 +780,7 @@ function chiudiFumetto() {
 }
 document.addEventListener('click', e => {
   if (!senzaMouse.matches) return;
-  const cella = e.target.closest('.ora');
+  const cella = e.target.closest('.ora, .giorni-progetto .giorno');
   const stessa = cella?.classList.contains('toccata');
   chiudiFumetto();
   if (!cella || stessa) return;
@@ -813,6 +836,19 @@ $('#cal').onclick = e => {
     $('#giorno').scrollIntoView({ block: 'nearest',
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
+};
+// clic sul nome di un progetto: i suoi giorni si aprono sotto la riga, uno alla volta, e si chiudono con un secondo clic
+$('#pesi').onclick = e => {
+  const id = e.target.closest('[data-p]')?.dataset.p;
+  if (!id) return;
+  const nome = () => $(`[data-p="${id}"]`);
+  const prima = nome().getBoundingClientRect().top;
+  progetto = id === progetto ? null : id;
+  sezioneProgetti();
+  // il pulsante e' stato ridisegnato: da tastiera il fuoco ci torna, con il mouse mostrerebbe un contorno inutile
+  if (!e.detail) nome().focus({ preventScroll: true });
+  // la riga resta sotto il dito anche quando sopra se ne chiude un'altra
+  scrollBy({ top: nome().getBoundingClientRect().top - prima, behavior: 'instant' });
 };
 // frecce come in un calendario: destra e sinistra un giorno, su e giu' una settimana; si muovono fra
 // le caselle disegnate, cosi' i mesi compressi si saltano
