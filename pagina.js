@@ -325,12 +325,12 @@ const conClaude = () => misura !== MISURE.commit;
 const dataSola = k => dataLunga(k).replace(/^\S+ /, '');
 // "dal 9 novembre", "dall'8 novembre"
 const conArticolo = (preposizione, data) => preposizione + (/^(8|11) /.test(data) ? 'l\'' : ' ') + data;
-// da quando ci sono i dati e, dove non arrivano a oggi, fino a quando
+// da quando a quando ci sono dati nel periodo scelto: gli stessi giorni che il totale accanto somma
 function periodoDati(primo) {
-  const a = dataSola(misura.ultimo);
-  const da = conClaude() && primo.slice(0, 4) === misura.ultimo.slice(0, 4) ? dataSola(primo).replace(/ \d+$/, '') : dataSola(primo);
-  if (lingua === 'en') return conClaude() ? `from ${da} to ${a}` : `since ${da}`;
-  return `${conArticolo('dal', da)}${conClaude() ? ` ${conArticolo('al', a)}` : ''}`;
+  const giorni = mesiPeriodo(primo, misura.ultimo).flatMap(m => giorniMese(`${m}-01`)).filter(k => k >= primo);
+  const da = giorni[0], a = giorni[giorni.length - 1];
+  const inizio = da.slice(0, 4) === a.slice(0, 4) ? dataSola(da).replace(/ \d+$/, '') : dataSola(da);
+  return lingua === 'it' ? `${conArticolo('dal', inizio)} ${conArticolo('al', dataSola(a))}` : `from ${inizio} to ${dataSola(a)}`;
 }
 
 function testiFissi() {
@@ -402,8 +402,15 @@ function anni() {
 }
 
 function numeri() {
-  const { attivita, primo, ultimo } = misura;
+  const { attivita, primo, ultimo, fine } = misura;
   const elenco = mesiPeriodo(primo, ultimo);
+  if (!elenco.length) {
+    // a inizio anno, prima della prima raccolta: uno zero sembrerebbe un periodo senza attivita'
+    const data = dataSola(fine.giorno);
+    $('#sintesi').textContent = lingua === 'it' ? `Ancora nessun dato, l'ultima raccolta è ${conArticolo('del', data)}`
+      : `No data yet, the last collection was on ${data}`;
+    return;
+  }
   const giorni = [...attivita.keys()].filter(k => elenco.includes(k.slice(0, 7)) && inScelta(k));
   const n = misura.totale(giorni.reduce((s, k) => s + somma(attivita.get(k)), 0));
   const g = giorni.length;
