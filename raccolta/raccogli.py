@@ -176,18 +176,18 @@ def raccogli_repo(
     return voci
 
 
-def chiave(voce: dict) -> tuple:
-    """Identifica un commit: repo e sha se pubblico, ora di autore al secondo se privato."""
-    if voce["repo"]:
-        return (voce["repo"], voce["sha"])
-    return (None, voce["autore"])
+def chiave(voce: dict) -> str:
+    """Identifica un commit: lo sha se pubblico, l'ora di autore al secondo se privato."""
+    return voce["sha"] if voce["repo"] else voce["autore"]
 
 
 def unisci(vecchi: list[dict], nuovi: list[dict]) -> list[dict]:
-    """Aggiunge i commit nuovi a quelli salvati, senza togliere nulla."""
-    tutti = {chiave(voce): voce for voce in vecchi}
-    for voce in nuovi:
-        tutti.setdefault(chiave(voce), voce)
+    """Aggiunge i commit nuovi a quelli salvati, senza togliere nulla.
+
+    Un commit gia' salvato prende il nome che il suo repo ha adesso: cosi' un repo rinominato non
+    conta due volte.
+    """
+    tutti = {chiave(voce): voce for voce in vecchi + nuovi}
     return sorted(tutti.values(), key=lambda voce: utc(voce["autore"]))
 
 
