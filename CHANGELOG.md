@@ -6,6 +6,8 @@
 - Il calendario dei commit si ferma all'ultimo giorno raccolto. Prima i giorni non ancora raccolti sembravano senza commit
 - Le ore con Claude partono dall'11 novembre. Nei tre giorni prima mancavano delle conversazioni e le ore erano più basse del vero
 - Nelle ore entrano anche le conferme che do agli agenti, le copie di Claude che lavorano in parallelo. Il 24 e il 25 dicembre passano insieme da 4 a 9,6 ore
+- Nella griglia di ore e messaggi la media del giorno intero non conta il giorno dell'ultima raccolta, che è ancora a metà
+- Sul telefono la data dell'ultimo aggiornamento sta sotto il totale invece che in fondo alla pagina
 
 ## 2026-12-21
 - "Solo giorni feriali" svuota anche il calendario e il mese del giorno scelto: weekend, festivi e giorni liberi restano al loro posto, senza valori

@@ -128,8 +128,8 @@ const MISURE = {
         'The hours start from each action of mine, that is a message to Claude, a confirmation it asks for or an interruption. If at most 15 minutes pass between two actions, all the time in between counts. After a longer break the count stops 5 minutes after the end of the answer, and never more than 15 minutes after the action.'),
       tr('Due conversazioni aperte insieme contano una volta sola. Nella tabella dei progetti ognuno conta invece tutto il suo tempo, quindi la somma supera le ore effettive. Il tempo in cui provo o leggo qualcosa senza scrivere a Claude resta fuori se supera i 15 minuti, e per questo le ore sono una stima.',
         'Two conversations open together count once. In the project table each one counts all of its time instead, so the sum exceeds the actual hours. Time spent trying or reading something without writing to Claude is left out if it exceeds 15 minutes, which makes the hours an estimate.'),
-      tr('Nella griglia il numero dice quanto e il colore quanto spesso. Un 41 il lunedì alle 22 vuol dire che, nei lunedì in cui a quell\'ora c\'ero, ho passato con Claude in media 41 minuti fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza Claude. Nel calendario e nel mese numero e colore dicono la stessa cosa, le ore del giorno o i minuti dell\'ora.',
-        'In the grid the number shows how long and the colour how often. A 41 on Monday at 22 means that, on the Mondays when I was there at that hour, I spent 41 minutes on average with Claude between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without Claude. In the calendar and the month view number and colour say the same thing, the hours of the day or the minutes of the hour.'),
+      tr('Nella griglia il numero dice quanto e il colore quanto spesso. Un 41 il lunedì alle 22 vuol dire che, nei lunedì in cui a quell\'ora c\'ero, ho passato con Claude in media 41 minuti fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza Claude. Non conta nemmeno il giorno dell\'ultima raccolta, che è ancora a metà. Nel calendario e nel mese numero e colore dicono la stessa cosa, le ore del giorno o i minuti dell\'ora.',
+        'In the grid the number shows how long and the colour how often. A 41 on Monday at 22 means that, on the Mondays when I was there at that hour, I spent 41 minutes on average with Claude between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without Claude. The day of the last collection does not count either, because it is not over yet. In the calendar and the month view number and colour say the same thing, the hours of the day or the minutes of the hour.'),
       COME_CLAUDE,
     ],
     nessuna: tr('nessuna ora con Claude', 'no hours with Claude'),
@@ -167,8 +167,8 @@ const MISURE = {
         'Every message I write to Claude counts, including those sent while it is still answering. Confirmations given with a click and interruptions are left out.'),
       tr('Un messaggio può essere una parola o una pagina, quindi il numero non dice quanto ho scritto né quanto tempo è passato.',
         'A message can be one word or one page, so the number does not show how much I wrote or how much time went by.'),
-      tr('Nella griglia il numero dice quanti e il colore quanto spesso. Un 6 il lunedì alle 22 vuol dire che, nei lunedì con messaggi a quell\'ora, ne ho scritti in media 6 fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza messaggi. Nel calendario e nel mese numero e colore dicono la stessa cosa, i messaggi del giorno o dell\'ora.',
-        'In the grid the number shows how many and the colour how often. A 6 on Monday at 22 means that, on the Mondays with messages at that hour, I wrote 6 on average between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without messages. In the calendar and the month view number and colour say the same thing, the messages of the day or of the hour.'),
+      tr('Nella griglia il numero dice quanti e il colore quanto spesso. Un 6 il lunedì alle 22 vuol dire che, nei lunedì con messaggi a quell\'ora, ne ho scritti in media 6 fra le 22 e le 23. Il colore dice in quanti lunedì è successo, e con uno solo resta il primo della legenda. Anche la media del giorno intero, accanto al suo nome o in fondo alla colonna, lascia fuori i giorni senza messaggi. Non conta nemmeno il giorno dell\'ultima raccolta, che è ancora a metà. Nel calendario e nel mese numero e colore dicono la stessa cosa, i messaggi del giorno o dell\'ora.',
+        'In the grid the number shows how many and the colour how often. A 6 on Monday at 22 means that, on the Mondays with messages at that hour, I wrote 6 on average between 22:00 and 23:00. The colour shows on how many Mondays it happened, and with a single one it stays the first in the legend. The mean of the whole day, next to its name or below the column, also leaves out the days without messages. The day of the last collection does not count either, because it is not over yet. In the calendar and the month view number and colour say the same thing, the messages of the day or of the hour.'),
       COME_CLAUDE,
     ],
     nessuna: tr('nessun messaggio', 'no messages'),
@@ -350,7 +350,7 @@ function testiFissi() {
       ? `Dati aggiornati ${conArticolo('al', dataSola(giorno))}, ${hhmm} (Roma)`
       : `Data updated ${dataSola(giorno)}, ${hhmm} (Rome)`;
     $('#aggiornato').textContent = testo;
-    $('#aggiornato-piede').textContent = testo;
+    $('#aggiornato-telefono').textContent = testo;
   }
 }
 
@@ -620,7 +620,8 @@ function griglia() {
 function mediaGiorni(periodo) {
   const esempi = [];
   $('#ore').querySelectorAll('.gs.destra').forEach((nome, g) => {
-    const giorni = periodo.filter(k => giornoSettimana(k) === g && inScelta(k));
+    // il giorno dell'ultima raccolta e' ancora a meta'
+    const giorni = periodo.filter(k => k < misura.fine.giorno && giornoSettimana(k) === g && inScelta(k));
     if (!giorni.length) return;
     const totali = giorni.map(k => somma(misura.attivita.get(k))).filter(Boolean);
     const quanti = `${totali.length}/${giorni.length}`;
