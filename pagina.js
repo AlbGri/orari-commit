@@ -273,11 +273,12 @@ function caricaCommit(dati) {
     if (!progetti.has(id)) progetti.set(id, new Map());
     progetti.get(id).set(giorno, (progetti.get(id).get(giorno) || 0) + 1);
   });
-  Object.assign(MISURE.commit, { attivita, progetti, primo: PRIMO, ultimo: oggi, primoProgetti: PRIMO, fine: roma(new Date(dati.aggiornato)) });
+  // i giorni dopo l'ultima raccolta non si disegnano, perche' vuoti sembrerebbero giorni senza attivita'
+  const fine = roma(new Date(dati.aggiornato));
+  Object.assign(MISURE.commit, { attivita, progetti, primo: PRIMO, ultimo: fine.giorno, primoProgetti: PRIMO, fine });
 }
 
-// ore e messaggi arrivano dal computer di casa una volta a settimana: i giorni dopo la raccolta non
-// si disegnano, perche' vuoti sembrerebbero giorni senza attivita'
+// ore e messaggi arrivano dal computer di casa una volta a settimana
 function caricaOre(dati) {
   const fine = roma(new Date(dati.aggiornato));
   const primoProgetti = Object.values(dati.progetti).flatMap(giorni => Object.keys(giorni)).sort()[0];

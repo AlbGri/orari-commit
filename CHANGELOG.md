@@ -3,6 +3,7 @@
 ## 2026-12-28
 - Le date accanto al totale e alla tabella dei progetti seguono il periodo scelto, anche con gli anni dal 2027 in poi
 - Nei primi giorni dell'anno, finché non arrivano i dati nuovi, la pagina lo scrive al posto di uno zero
+- Il calendario dei commit si ferma all'ultimo giorno raccolto. Prima i giorni non ancora raccolti sembravano senza commit
 
 ## 2026-12-21
 - "Solo giorni feriali" svuota anche il calendario e il mese del giorno scelto: weekend, festivi e giorni liberi restano al loro posto, senza valori
